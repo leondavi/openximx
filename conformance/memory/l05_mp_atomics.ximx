@@ -1,0 +1,51 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// MP (message passing), 16 instances per launch: instance j is lane 0 of SG j
+// in each WG. WG 0 (producer): delay j*step; x = 1 (plain); atom.exch.release.dev y = 1.
+// WG 1 (consumer): warm x into its L1; delay (15-j)*step + 40; r13 = atom.add.acquire.dev y, 0;
+// r14 = x (plain). x and y of instance j sit at data + 1024*j and +128.
+// Outcome (r13, r14) at out[16*j + 5], out[16*j + 6].
+.ximx 0.1
+.kernel l05_mp_atomics
+    .params buffer, buffer, scalar
+    ld.arg r0, [0]
+    ld.arg r1, [1]
+    ld.arg r3, [2]
+    mov r4, %lid.x
+    and r5, r4, 31
+    cmp.ne.u32 p0, r5, 0
+    @p0 exit
+    shr r6, r4, 5
+    mov r7, %wgid.x
+    shl r8, r6, 10
+    add r8, r8, r0
+    shl r9, r6, 2
+    add r9, r9, r7
+    shl r9, r9, 4
+    add r9, r9, r1
+    cmp.ne.u32 p0, r7, 0
+    @p0 bra CONS
+    mul.u32 r10, r6, r3
+    mov r20, 0
+PD:
+    add r20, r20, 1
+    cmp.lt.u32 p1, r20, r10
+    @p1 bra PD
+    st.global.u32 [r8], 1
+    atom.global.exch.release.dev.u32 r15, [r8+128], 1
+    exit
+CONS:
+    ld.global.u32 r12, [r8]
+    mov r11, 15
+    sub r11, r11, r6
+    mul.u32 r10, r11, r3
+    add r10, r10, 40
+    mov r20, 0
+CD:
+    add r20, r20, 1
+    cmp.lt.u32 p1, r20, r10
+    @p1 bra CD
+    atom.global.add.acquire.dev.u32 r13, [r8+128], 0
+    ld.global.u32 r14, [r8]
+    st.global.u32 [r9+4], r13
+    st.global.u32 [r9+8], r14

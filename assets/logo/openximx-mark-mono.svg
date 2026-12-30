@@ -1,0 +1,13 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- SPDX-FileCopyrightText: David Leon -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" role="img" aria-labelledby="title">
+  <!-- The OpenXIMX mark in one colour. It draws in currentColor: black as
+       an image, the surrounding text colour when inlined. -->
+  <title id="title">OpenXIMX</title>
+  <defs>
+    <mask id="oxm-cut"><rect width="96" height="96" fill="#fff"/><path d="M0 0L96 96M96 0L0 96" stroke="#000" stroke-width="20"/></mask>
+    <clipPath id="oxm-disc"><circle cx="48" cy="48" r="36"/></clipPath>
+  </defs>
+  <circle cx="48" cy="48" r="31" fill="none" stroke="currentColor" stroke-width="10" mask="url(#oxm-cut)"/>
+  <path d="M14 14L82 82M82 14L14 82" stroke="currentColor" stroke-width="10" clip-path="url(#oxm-disc)"/>
+</svg>

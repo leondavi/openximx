@@ -1,0 +1,10 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// mbar.init does not exist in version 1.0.
+.ximx 0.1
+.kernel reserved_mbar
+    .params buffer
+    ld.arg r0, [0]
+    mov r1, 1
+    mbar.init [r0], r1
+    st.global.u32 [r0], r1

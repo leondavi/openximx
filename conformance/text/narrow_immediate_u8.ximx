@@ -1,0 +1,8 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// A u8 store of 256.
+.ximx 0.1
+.kernel narrow_u8
+    .params buffer
+    ld.arg r0, [0]
+    st.global.u8 [r0], 256

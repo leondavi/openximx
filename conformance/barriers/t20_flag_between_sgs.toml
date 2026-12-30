@@ -1,0 +1,37 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "barriers.t20.flag_between_sgs"
+title  = "A thread may wait for another SG of its WG, under every scheduler"
+spec   = ["prog-guarantees", "prog-portable", "mm-A6", "mm-A5", "mm-cause"]
+since  = "0.1"
+tags   = ["ci"]
+
+# derivation:
+#   `prog-guarantees`, `prog-portable`: SGs of a WG make concurrent progress while resident, so a
+#   thread may spin on a thread of another SG of its WG; the poll is a strong
+#   read, so the release becomes visible (A6) and the loop ends. The acquire
+#   that reads the flag synchronizes with the release (the pollers' own RMWs
+#   are in its release sequence), so the sum is visible (A5):
+#   0 + 1 + ... + 199 = 19900 in every thread (SG 0 lanes computed it too).
+#   Scheduling policy is an implementation sweep and must not matter.
+
+[launch]
+grid  = [1, 1, 1]
+block = [512, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 512
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[impl.simpipe.sweep]
+scheduler = ["lrr", "gto", "two_level"]
+
+[expect]
+kind = "identical"
+out  = ["19900*512"]

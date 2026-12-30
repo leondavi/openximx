@@ -1,0 +1,12 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Immediates that fit narrow store types; each store writes the low bytes of
+// a zeroed word.
+.ximx 0.1
+.kernel narrow_ok
+    .params buffer
+    ld.arg r0, [0]
+    st.global.u8 [r0], 255
+    st.global.s8 [r0+4], -128
+    st.global.u16 [r0+8], 65535
+    st.global.s16 [r0+12], -32768

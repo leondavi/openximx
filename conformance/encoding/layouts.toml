@@ -1,0 +1,201 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "enc.layouts"
+title  = "One instruction per SUB layout, MEM class, operand kind, count source and cvt class"
+spec   = ["enc-sub-layout", "enc-mem-classes", "enc-signature", "enc-vector-count", "enc-rnd-cvt", "enc-mem-offset", "enc-mem-atomic-relaxed", "enc-ty", "enc-one-literal", "enc-branch", "enc-opc-reserved", "enc-canonical", "enc-roundtrip"]
+since  = "0.1"
+
+# derivation: each word is assembled by hand from the layout of spec
+# section 8.2.2: w0 = OPC | SUB<<8 | TY<<16 | RND<<20 | G<<23 | GN<<24 |
+# GP<<25 | VN<<28; w1 = MEM | K_D<<8 | K_S0<<11 | K_S1<<14 | K_S2<<17 |
+# K_S3<<20 | F_S3<<23; w2 = F_D | F_S0<<8 | F_S1<<16 | F_S2<<24; w3 = LIT.
+# Codes: TY u32 0, s32 1, f32 2, b32 3, u8 4, s8 5, f16 8, f16x2 10;
+# kinds 1 register, 2 predicate, 3 special register, 4 literal, 5 memory,
+# 6 vector; MEM ACQ 0x01, REL 0x02, L2 0x04, SCOPE<<3 (dev 0, sg 1, wg 2,
+# sys 3), SC 0x20, RLX 0x80.
+
+[expect]
+kind = "encoding"
+
+[[case]]
+id     = "enc.layout.zero"
+spec   = ["enc-sub-layout"]
+kernel = "neg.f32 r1, r2"
+words  = ["0x0002000B", "0x00000900", "0x00000201", 0]
+
+[[case]]
+id     = "enc.layout.hi"
+spec   = ["enc-sub-layout"]
+kernel = "mul.hi.u32 r4, r5, r6"
+words  = ["0x00000106", "0x00004900", "0x00060504", 0]
+
+[[case]]
+id     = "enc.layout.srcty.cvt"
+spec   = ["enc-sub-layout", "enc-rnd-cvt"]
+note   = "int -> float: SRCTY s32, TY f32, RND RN, the class's default"
+kernel = "cvt.f32.s32 r2, r1"
+words  = ["0x00220103", "0x00000900", "0x00000102", 0]
+
+[[case]]
+id     = "enc.layout.srcty.dot4"
+spec   = ["enc-sub-layout"]
+kernel = "dot4.s32.s8 r1, r2, r3, r4"
+words  = ["0x0001051C", "0x00024900", "0x04030201", 0]
+
+[[case]]
+id     = "enc.layout.cmp"
+spec   = ["enc-sub-layout"]
+kernel = "cmp.ge.s32 p1, r2, r3"
+words  = ["0x0001051F", "0x00004A00", "0x00030201", 0]
+
+[[case]]
+id     = "enc.layout.space"
+spec   = ["enc-sub-layout", "enc-mem-offset"]
+kernel = "ld.local.u32 r1, [r2+8]"
+words  = ["0x00000130", "0x00002900", "0x00000201", 8]
+
+[[case]]
+id     = "enc.layout.atom"
+spec   = ["enc-sub-layout", "enc-mem-atomic-relaxed"]
+kernel = "atom.local.exch.b32 r1, [r2], r3"
+words  = ["0x00031332", "0x00006900", "0x00030201", 0]
+
+[[case]]
+id     = "enc.layout.redop"
+spec   = ["enc-sub-layout"]
+kernel = "sgreduce.min.s32 r1, r2"
+words  = ["0x0001015A", "0x00000900", "0x00000201", 0]
+
+[[case]]
+id     = "enc.layout.scan"
+spec   = ["enc-sub-layout"]
+kernel = "wgscan.add.excl.u32 r1, r2"
+words  = ["0x00000851", "0x00000900", "0x00000201", 0]
+
+[[case]]
+id     = "enc.layout.vote"
+spec   = ["enc-sub-layout", "enc-ty"]
+kernel = "sgvote.all p2, p3"
+words  = ["0x00000158", "0x00001200", "0x00000302", 0]
+
+[[case]]
+id     = "enc.layout.shfl"
+spec   = ["enc-sub-layout", "enc-one-literal"]
+kernel = "sgshuffle.down.f32 r1, r2, 3"
+words  = ["0x00020259", "0x00010900", "0x00FF0201", 3]
+
+[[case]]
+id     = "enc.layout.tile"
+spec   = ["enc-sub-layout", "enc-vector-count"]
+kernel = "tmac.m16n16k16.s32.u8 {r0..r7}, {r8..r9}, {r10..r11}, {r0..r7}"
+words  = ["0x0001095C", "0x000DB600", "0x000A0800", "0x07010107"]
+
+[[case]]
+id     = "enc.layout.bar.plain"
+spec   = ["enc-sub-layout", "enc-mem-classes"]
+kernel = "barrier.wait"
+words  = ["0x00000048", 0, 0, 0]
+
+[[case]]
+id     = "enc.layout.bar.fenced"
+spec   = ["enc-sub-layout", "enc-mem-classes"]
+kernel = "barrier.arrive.sys 2"
+words  = ["0x00000149", "0x00002018", "0x0000FF00", 2]
+
+[[case]]
+id     = "enc.layout.bra"
+spec   = ["enc-sub-layout", "enc-branch"]
+kernel = """
+L:
+bra.wide L"""
+words  = ["0x00000040", 0, 0, 0]
+
+[[case]]
+id     = "enc.layout.xop"
+spec   = ["enc-sub-layout", "enc-vector-count"]
+kernel = "xop.mac.7 {r0..r3}, r4, {r5, r6}"
+words  = ["0x00000780", "0x0001B600", "0x00050400", "0x00010003"]
+
+[[case]]
+id     = "enc.layout.xop.second-unit"
+spec   = ["enc-sub-layout", "enc-opc-reserved"]
+kernel = """
+xop.a {r0}, {r1}
+xop.b.9 {r2}, {r3}"""
+pc     = 1
+words  = ["0x00000981", "0x00003600", "0x00000302", 0]
+
+[[case]]
+id     = "enc.mem.store"
+spec   = ["enc-mem-classes"]
+kernel = "st.global.release.sys.u32 [r1], r2"
+words  = ["0x00000031", "0x0000681A", "0x00020100", 0]
+
+[[case]]
+id     = "enc.mem.atomic"
+spec   = ["enc-mem-classes"]
+kernel = "atom.global.add.acq_rel.wg.u32 r1, [r2], r3"
+words  = ["0x00000032", "0x00006913", "0x00030201", 0]
+
+[[case]]
+id     = "enc.mem.atomic.relaxed-default"
+spec   = ["enc-mem-atomic-relaxed", "enc-canonical"]
+note   = "an explicit `.relaxed` on an atomic is its default and encodes as all order bits 0"
+kernel = "atom.global.add.relaxed.u32 r1, [r2], r3"
+words  = ["0x00000032", "0x00006900", "0x00030201", 0]
+
+[[case]]
+id     = "enc.mem.fence.sc"
+spec   = ["enc-mem-classes", "enc-mem-atomic-relaxed"]
+note   = "a bare fence is fence.sc: ACQ | REL | SC"
+kernel = "fence"
+words  = ["0x00000034", "0x00000023", 0, 0]
+
+[[case]]
+id     = "enc.mem.fence.acquire-sys"
+spec   = ["enc-mem-classes"]
+kernel = "fence.acquire.sys"
+words  = ["0x00000034", "0x00000019", 0, 0]
+
+[[case]]
+id     = "enc.mem.load.cg"
+spec   = ["enc-mem-classes"]
+kernel = "ld.global.cg.u32 r1, [r2]"
+words  = ["0x00000030", "0x00002904", "0x00000201", 0]
+
+[[case]]
+id     = "enc.kind.sreg"
+spec   = ["enc-signature"]
+kernel = "mov.u32 r1, %lane"
+words  = ["0x00000001", "0x00001900", "0x00002001", 0]
+
+[[case]]
+id     = "enc.kind.memory-no-base"
+spec   = ["enc-signature", "enc-mem-offset"]
+kernel = "ld.global.u32 r1, [1024]"
+words  = ["0x00000030", "0x00002900", "0x0000FF01", "0x00000400"]
+
+[[case]]
+id     = "enc.cvt.widen"
+spec   = ["enc-rnd-cvt"]
+kernel = "cvt.f32.f16 r1, r2"
+words  = ["0x00020803", "0x00000900", "0x00000201", 0]
+
+[[case]]
+id     = "enc.cvt.same-format-integral"
+spec   = ["enc-rnd-cvt"]
+kernel = "cvt.rmi.f32.f32 r1, r2"
+words  = ["0x00320203", "0x00000900", "0x00000201", 0]
+
+[[case]]
+id     = "enc.cvt.int-to-int"
+spec   = ["enc-rnd-cvt"]
+kernel = "cvt.u8.s32 r1, r2"
+words  = ["0x00040103", "0x00000900", "0x00000201", 0]
+
+[[case]]
+id     = "enc.cvt.packed-narrow"
+spec   = ["enc-rnd-cvt"]
+kernel = "cvt.rz.f16x2.f32 r1, r2, r3"
+words  = ["0x001A0203", "0x00004900", "0x00030201", 0]

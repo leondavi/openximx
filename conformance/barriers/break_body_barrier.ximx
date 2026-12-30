@@ -1,0 +1,36 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// In each round one lane in four stores a value, arrives with barrier.arrive and
+// exits; the others wait and read it. A never-taken branch keeps the leavers in the loop.
+.ximx 0.1
+.kernel break_body_barrier
+.params buffer, buffer
+    ld.arg.u32 r0, [0]
+    ld.arg.u32 r7, [1]
+    mov.u32 r1, %lid.x
+    shl.b32 r9, r1, 2
+    add.u32 r10, r9, r0         // &out[lid]
+    add.u32 r9, r9, r7          // &val[lid]
+    and.u32 r3, r1, 3           // the round in which this lane leaves
+    mov.u32 r2, 0               // round
+    mov.u32 r4, 0               // sum of the values read
+    cmp.ne.u32 p7, r2, 0        // always false
+LOOP:
+    cmp.ne.u32 p0, r2, r3
+    @p0 bra STAY
+    add.u32 r5, r2, 1
+    st.global.u32 [r9], r5
+    st.global.u32 [r10], r4
+    barrier.arrive 0
+    @p7 bra LOOP                // never taken: this arm belongs to the loop
+    exit
+STAY:
+    barrier.wait 0
+    sub.u32 r6, r1, r3
+    add.u32 r6, r6, r2          // the lane of this group of four that left now
+    shl.b32 r6, r6, 2
+    add.u32 r6, r6, r7
+    ld.global.u32 r5, [r6]
+    add.u32 r4, r4, r5
+    add.u32 r2, r2, 1
+    bra LOOP

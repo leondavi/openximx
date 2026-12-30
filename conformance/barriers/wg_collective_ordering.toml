@@ -1,0 +1,42 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "barriers.wg_collective.ordering"
+title  = "A WG collective orders memory like a bare barrier.wait"
+spec   = [
+    "tangled-wg",
+    "sync-wg-collective-uniform",
+    "sync-ordering-table",
+    "sync-B-7",
+    "mm-sw-barrier",
+]
+since  = "0.1"
+tags   = ["ci"]
+
+# derivation:
+#   `sync-wg-collective-uniform` and `sync-ordering-table`: WG collectives order memory like a bare barrier.wait (local
+#   and global at .wg). Thread 0's store is cause-before thread 32's load: 5.
+#   The reduction over all 64 threads is 2016.
+
+[launch]
+grid  = [1, 1, 1]
+block = [64, 1, 1]
+
+[[buffer]]
+name  = "x"
+type  = "u32"
+count = 1
+init  = "zero"
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 2
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[expect]
+kind = "identical"
+out  = [5, 2016]

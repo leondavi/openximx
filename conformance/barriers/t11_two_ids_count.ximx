@@ -1,0 +1,17 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// T11: lanes of one SG wait at two different barrier ids.
+.ximx 0.1
+.kernel t11_two_ids_count
+    .params buffer
+    ld.arg r0, [0]
+    mov r1, %lane
+    and r2, r1, 1
+    cmp.eq.u32 p0, r2, 0
+    @p0 bra EVEN
+    barrier.wait 1
+    bra DONE
+EVEN:
+    barrier.wait 0
+DONE:
+    st.global.u32 [r0], 1

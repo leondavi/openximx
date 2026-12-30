@@ -1,0 +1,52 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "control.configurations.simd_sisd"
+title  = "SIMD and SISD give their column's results on a mixed uniform/divergent kernel"
+spec   = [
+    "modes-configurations",
+    "modes-identical",
+    "modes-invariants",
+    "cf-R10.4",
+    "tangled-C5",
+    "sync-B-7",
+    "mm-sw-barrier",
+    "modes-columns",
+]
+since  = "0.1"
+
+# derivation:
+#   The loop runs n = 3 times on a uniform value: r4 = 3 * 3 = 9. Lanes 0-7
+#   add 1 (10), lanes 8-31 add 100 (109). Each SG's reduction is
+#   8*10 + 24*109 = 2696. After the barrier each thread reads its mirror's
+#   reduction (2696, B-7) and adds its own r4: 2706 for lanes 0-7, 2805 for
+#   lanes 8-31, in both SGs. SIMD inherits column SIMT and SISD column MIMD
+#   (`modes-configurations`); a configuration never changes a result (`modes-invariants`), so the point
+#   expectations below restate the column's buffer explicitly.
+
+[launch]
+grid  = [1, 1, 1]
+block = [64, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 64
+init  = "zero"
+
+[[scalar]]
+name  = "n"
+value = 3
+
+[params]
+sgsize = 32
+
+[expect]
+kind = "identical"
+out  = ["2706*8", "2805*24", "2706*8", "2805*24"]
+
+[expect.point.simd]
+out  = ["2706*8", "2805*24", "2706*8", "2805*24"]
+
+[expect.point.sisd]
+out  = ["2706*8", "2805*24", "2706*8", "2805*24"]

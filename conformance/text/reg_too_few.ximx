@@ -1,0 +1,10 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// .reg 2 with r4 in use.
+.ximx 0.1
+.kernel reg_too_few
+    .params buffer
+    .reg 2
+    ld.arg r0, [0]
+    mov r4, 1
+    st.global.u32 [r0], r4

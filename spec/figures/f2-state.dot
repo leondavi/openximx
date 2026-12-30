@@ -1,0 +1,24 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: David Leon
+// Figure F2 (spec chapter 4): architectural state per thread, SG, WG and device, per column and for DualFlow.
+digraph F2 {
+  graph [fontname="Helvetica", fontsize=11, label="Figure F2. Architectural state by owner, per column and for the hybrid configuration DualFlow (chapter 4, R4.7). Shaded cells differ between modes.", labelloc=b];
+  node [shape=plaintext, fontname="Helvetica", fontsize=10];
+  t [label=<
+  <table border="0" cellborder="1" cellspacing="0" cellpadding="5">
+    <tr><td bgcolor="#eeeeee"><b>Owner</b></td><td bgcolor="#eeeeee"><b>State</b></td><td bgcolor="#dbe8f7"><b>SIMT</b></td><td bgcolor="#dff2df"><b>ITS</b></td><td bgcolor="#f7e3d6"><b>MIMD</b></td><td bgcolor="#efe0f7"><b>DualFlow</b></td></tr>
+    <tr><td rowspan="4">thread</td><td>r0-r254 (32-bit), p0-p7</td><td>per thread</td><td>per thread</td><td>per thread</td><td>per thread</td></tr>
+    <tr><td>program counter</td><td bgcolor="#fff3c4">one per SG</td><td bgcolor="#fff3c4">per thread</td><td bgcolor="#fff3c4">per thread</td><td bgcolor="#fff3c4">SIMT group: one; scalar lane: own</td></tr>
+    <tr><td>%lid, %gid, %lane (read-only)</td><td>per thread</td><td>per thread</td><td>per thread (%lane logical)</td><td>per thread</td></tr>
+    <tr><td>barrier arrival, pending tangled instance</td><td>per thread</td><td>per thread</td><td>per thread</td><td>per thread, kept across splits</td></tr>
+    <tr><td rowspan="4">SG</td><td>reconvergence state</td><td bgcolor="#fff3c4">IPDOM stack</td><td bgcolor="#fff3c4">convergence barriers</td><td bgcolor="#fff3c4">none</td><td bgcolor="#fff3c4">stack for the SIMT group; merges</td></tr>
+    <tr><td>lanes issued together</td><td bgcolor="#fff3c4">top of stack</td><td bgcolor="#fff3c4">lanes at one PC</td><td bgcolor="#fff3c4">one thread</td><td bgcolor="#fff3c4">SIMT group, or one scalar lane</td></tr>
+    <tr><td>split state</td><td>—</td><td>—</td><td>—</td><td bgcolor="#fff3c4">which lanes are scalar (home SG)</td></tr>
+    <tr><td>%sgid, %sgsize</td><td>uniform</td><td>uniform</td><td>uniform (logical SG)</td><td>uniform</td></tr>
+    <tr><td rowspan="3">WG</td><td>local memory (.local)</td><td colspan="4">one instance per WG</td></tr>
+    <tr><td>16 named barriers: phase, arrivals, expected count</td><td colspan="4">one set per WG</td></tr>
+    <tr><td>%wgid, %wgsize</td><td colspan="4">uniform over the WG</td></tr>
+    <tr><td rowspan="2">device</td><td>global memory (.global), argument space (.arg)</td><td colspan="4">one per device and launch</td></tr>
+    <tr><td>%nwg; cooperative-launch residency</td><td colspan="4">uniform over the grid</td></tr>
+  </table>>];
+}

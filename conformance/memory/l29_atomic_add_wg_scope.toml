@@ -1,0 +1,59 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "memory.l29.atomic_add_wg_scope"
+title  = ".wg atomics from two WGs on one word: a scope race, final 1 or 2"
+spec   = ["mm-race", "mm-default-scope", "mm-A2"]
+since  = "0.1"
+tags   = ["nightly"]
+
+# derivation:
+#   The two WGs are in different .wg scope instances: the RMWs are not morally
+#   strong, a scope race (`mm-race`), and A2 does not apply. Both may read 0 and
+#   write 1. Each write is 0+1 or 1+1, so the final value is 1 or 2.
+
+[launch]
+grid  = [2, 1, 1]
+block = [32, 1, 1]
+
+[[buffer]]
+name  = "data"
+type  = "u32"
+count = 65536
+init  = "zero"
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 256
+init  = "zero"
+
+[[scalar]]
+name  = "step"
+value = 0
+
+[params]
+sgsize = 32
+
+[sweep]
+"scalar.step" = [0, 4, 8, 12, 16, 20, 24, 28, 32, 36]
+
+[impl.simpipe]
+set = { num_sms = 4 }
+
+[impl.simpipe.sweep]
+memory_model = ["coherent", "relaxed"]
+config       = ["default", "xbar40"]
+
+[nightly.sweep]
+"scalar.step" = [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40]
+
+[nightly.impl.simpipe.sweep]
+config = ["default", "xbar40", "xbar40p8", "rm"]
+
+[expect]
+kind      = "allowed"
+outcome   = ["data[0]"]
+instances = { count = 1, stride = { out = 1 } }
+allowed   = [[1], [2]]
+interesting = [[1]]

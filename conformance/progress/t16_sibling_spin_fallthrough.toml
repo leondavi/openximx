@@ -1,0 +1,47 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "progress.t16.sibling_spin_fallthrough"
+title  = "A collective completes while sibling lanes spin on its result"
+spec   = ["prog-instance-completion", "tangled-C6", "prog-guarantees", "mm-A6"]
+since  = "0.1"
+tags   = ["ci"]
+
+# derivation:
+#   Lanes 0-15 run the shuffle on one side of "@!p0 bra SPIN" and lanes 16-31
+#   spin on the other side, polling the flag with an acquire RMW. The
+#   spinners can never join the shuffle's instance (no path leads from the spin
+#   to it), so by `tangled-C6` / `prog-instance-completion` the instance completes with lanes
+#   0-15 alone: lane l gets lane l^1's value l^1 (a participant). Lanes 0-15 then
+#   release the flag, and the spinners see it (A6) and store 99.
+#   ITS (yield-based) and MIMD (concurrent) MUST terminate. SIMT has no progress
+#   inside an SG: if it runs the spinning path first it livelocks, which is
+#   erroneous and reported (`prog-livelock`), so SIMT is may-hang (never a host hang).
+#   Expected buffer when it terminates: out[l] = l^1 for l < 16, else 99.
+
+[launch]
+grid  = [1, 1, 1]
+block = [32, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 32
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[impl.simpipe]
+set = { max_cycles = 2000000 }
+
+[expect]
+kind     = "progress"
+progress = "terminates"
+out      = [
+        1, 0, 3, 2, 5, 4, 7, 6, 9, 8, 11, 10,
+        13, 12, 15, 14, "99*16",
+    ]
+
+[expect.simt]
+progress = "may-hang"

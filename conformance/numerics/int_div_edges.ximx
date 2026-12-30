@@ -1,0 +1,25 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Integer division and remainder edge cases of appendix A, with register
+// operands so nothing can be folded at assembly time.
+.ximx 0.1
+.kernel int_div_edges
+    .params buffer
+    ld.arg r0, [0]
+    mov.u32 r1, 0x80000000
+    mov.s32 r2, -1
+    div.s32 r10, r1, r2
+    mov.u32 r3, 7
+    mov.u32 r4, 0
+    div.u32 r11, r3, r4
+    mov.s32 r5, -7
+    div.s32 r12, r5, r4
+    rem.u32 r13, r3, r4
+    rem.s32 r14, r5, r4
+    div.s32 r15, r1, r4
+    st.global.u32 [r0+0], r10
+    st.global.u32 [r0+4], r11
+    st.global.u32 [r0+8], r12
+    st.global.u32 [r0+12], r13
+    st.global.u32 [r0+16], r14
+    st.global.u32 [r0+20], r15

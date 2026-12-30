@@ -1,0 +1,26 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Placement hints are semantics-neutral: the same if/else as
+// control.cfg.if_else with bra.thin on the divergent branch and bra.wide on a
+// second one given by a .hint directive.
+.ximx 0.1
+.kernel hints_neutral
+    .params buffer
+    .hint B2 region=wide
+    ld.arg r0, [0]
+    mov r1, %lane
+    cmp.lt.u32 p0, r1, 4
+    @p0 bra.thin THEN
+    add r2, r1, 1
+    bra JOIN
+THEN:
+    add r2, r1, 2
+JOIN:
+    cmp.ge.u32 p1, r1, 8
+B2:
+    @p1 bra WIDE
+    add r2, r2, 100
+WIDE:
+    shl r3, r1, 2
+    add r3, r3, r0
+    st.global.u32 [r3], r2

@@ -1,0 +1,73 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// WRC (write-to-read causality), 8 instances per launch.
+// WG 0: SG 2j = T0, all 32 lanes store in one instruction (lane 0 to x, the
+// others to filler lines 4 KiB apart: one slow store); SG 2j+1 lane 0 = T1:
+// warm x; delay; r13 = x; then y = 1. WG 1: SG 2j+1 lane 0 = T2: delay;
+// r13 = y; r14 = x. T1: ld.relaxed.dev x; atom.exch.release.dev y.
+// Outcome (T1.r13, T2.r13, T2.r14) at out[16*j + 1], out[16*j + 5], +6.
+.ximx 0.1
+.kernel l19_wrc_atom_release_relaxed
+    .params buffer, buffer, scalar
+    ld.arg r0, [0]
+    ld.arg r1, [1]
+    ld.arg r3, [2]
+    mov r4, %lid.x
+    and r5, r4, 31
+    shr r6, r4, 5
+    and r21, r6, 1
+    shr r6, r6, 1
+    mov r7, %wgid.x
+    shl r8, r6, 10
+    add r8, r8, r0
+    shl r9, r6, 2
+    add r9, r9, r7
+    shl r9, r9, 4
+    add r9, r9, r1
+    cmp.ne.u32 p0, r7, 0
+    @p0 bra T2
+    cmp.ne.u32 p0, r21, 0
+    @p0 bra T1
+    mov r20, 0
+WD:
+    add r20, r20, 1
+    cmp.lt.u32 p1, r20, 30
+    @p1 bra WD
+    shl r10, r5, 12
+    add r10, r10, r0
+    shl r11, r6, 7
+    add r10, r10, r11
+    add r10, r10, 65536
+    cmp.eq.u32 p1, r5, 0
+    @p1 mov r10, r8
+    st.global.relaxed.dev.u32 [r10], 1
+    exit
+T1:
+    cmp.ne.u32 p0, r5, 0
+    @p0 exit
+    ld.global.u32 r12, [r8]
+    mov r20, 0
+D1:
+    add r20, r20, 1
+    cmp.lt.u32 p1, r20, 34
+    @p1 bra D1
+    ld.global.relaxed.dev.u32 r13, [r8]
+    atom.global.exch.release.dev.u32 r15, [r8+128], 1
+    st.global.u32 [r9+4], r13
+    exit
+T2:
+    cmp.ne.u32 p0, r5, 0
+    @p0 exit
+    cmp.eq.u32 p0, r21, 0
+    @p0 exit
+    mul.u32 r10, r6, r3
+    add r10, r10, 20
+    mov r20, 0
+D2:
+    add r20, r20, 1
+    cmp.lt.u32 p1, r20, r10
+    @p1 bra D2
+    ld.global.acquire.dev.u32 r13, [r8+128]
+    ld.global.u32 r14, [r8]
+    st.global.u32 [r9+4], r13
+    st.global.u32 [r9+8], r14

@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "text.immediate.narrow_u8"
+title  = "An immediate that does not fit u8 is refused"
+spec   = ["num-immediates", "app-a-imm-narrow", "num-immediate-slot-type"]
+since  = "0.1"
+
+# derivation:
+#   `num-immediates`: an integer immediate for a type narrower than 32 bits MUST fit it;
+#   256 does not fit u8 (0-255).
+#   Code E204 (spec 17.5, R17.7).
+
+[expect]
+kind  = "refused"
+stage = "assemble"
+code  = "E204"

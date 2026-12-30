@@ -1,0 +1,33 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "collectives.instance.loop_layout_before"
+title  = "Collective after a varying loop, laid out before the loop"
+spec   = ["tangled-C1", "tangled-C6", "tangled-C5", "cf-R10.6", "cf-R10.7", "modes-identical"]
+since  = "0.1"
+
+# derivation:
+#   Lane l runs the loop l + 1 times and leaves it through the fall-through of
+#   the latch "@p0 bra LOOP", whose reconvergence point is the next instruction
+#   ("bra AFTER"). The reduction at AFTER is enclosed by no loop, and every lane
+#   has reached the reconvergence point of the only branch it executed, so by
+#   `tangled-C1` all 32 lanes execute one dynamic instance. All participate (no guard),
+#   so by `tangled-C5` r3 = 0 + 1 + ... + 31 = 496 in every lane. Code layout plays no
+#   part in R11.1.
+
+[launch]
+grid  = [1, 1, 1]
+block = [32, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 32
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[expect]
+kind = "identical"
+out  = ["496*32"]

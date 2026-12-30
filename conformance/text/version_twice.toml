@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "text.version.twice"
+title  = "Two version headers are refused"
+spec   = ["text-file", "ver-numbering", "ver-accept"]
+since  = "0.1"
+
+# derivation:
+#   `text-file`: one version header per file.
+#   Code E102 (spec 17.5, R17.7).
+
+[expect]
+kind  = "refused"
+stage = "assemble"
+code  = "E102"

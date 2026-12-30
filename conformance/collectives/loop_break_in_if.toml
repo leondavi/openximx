@@ -1,0 +1,35 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "collectives.loop.break_in_if"
+title  = "A break inside an if does not split the lanes that go on"
+spec   = ["tangled-C1", "tangled-C6", "cf-R10.7", "cf-R10.2"]
+since  = "0.1"
+
+# derivation:
+#   The break moves the reconvergence point of "@p1 bra SKIP" to END, behind the
+#   reduction, but only the iteration counts matter (`tangled-C1`).
+#   Each execution of the reduction counts its participants, and r4 = r4*100 + count.
+#   Count 0: no lane breaks; all lanes run it, over either side of the branch: 32.
+#   Count 1 (i = 2): lanes 0-7 leave to END, which is outside the loop: 24.
+#   Count 2: lanes 8-31: 24. They leave with i = 3.
+#   Lanes 0-7: 32. Lanes 8-31: 32, 24, 24 -> 322424.
+#   A machine that keeps the two sides of the branch apart until its reconvergence
+#   point gives 8 and 24 at count 0.
+
+[launch]
+grid  = [1, 1, 1]
+block = [32, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 32
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[expect]
+kind = "identical"
+out  = ["32*8", "322424*24"]

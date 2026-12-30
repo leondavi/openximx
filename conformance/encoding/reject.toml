@@ -1,0 +1,686 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "enc.reject"
+title  = "Every illegal, reserved and non-canonical encoding is rejected with its code (E801-E817)"
+spec   = ["enc-stage-a-codes", "enc-decode-order", "enc-reserved", "enc-reserved-space", "enc-canonical", "enc-endian", "enc-accept-noncanonical", "enc-isa-minor", "enc-bounded", "enc-sections", "enc-required-flag", "enc-mandatory-sections", "enc-container-canonical", "enc-kernel-entry", "enc-opc-reserved", "enc-no-programs", "enc-ty", "enc-rnd", "enc-vn", "enc-sub-layout", "enc-mem-classes", "enc-signature", "enc-same-validation", "enc-vector-count", "enc-one-literal", "enc-guard", "enc-mem-atomic-relaxed", "enc-branch", "enc-kernel-content", "enc-hint-unknown", "enc-e817", "app-a-decode", "app-a-unencodable", "app-a-filesize"]
+since  = "0.1"
+
+# derivation: each case starts from the canonical file of a small kernel,
+# changes one thing (positions from spec sections 8.2.2 and 8.8.2-8.8.5),
+# fixes the CRC (unless `keep_crc`) and expects the code R8.22 or R8.36
+# gives the first failing check. Header offsets: signature 0, container
+# major 8, minor 10, ISA major 12, minor 13, flags 14, section_count 16,
+# crc32 20, file_size 24, section_table_offset 32, reserved 40-63. A
+# section-table entry: kind 0, flags 4, offset 8, size 16. A kernel entry:
+# name 0, flags 4, code 8/12, lits 16/20, syms 24/28, params 32/36, xops
+# 40/44, lines 48/52, hints 56/60, regs 64, local 68, models 72,
+# progress 76, reserved 80-95.
+
+[expect]
+kind = "encoding"
+
+# --- The frame: steps 1-6 of R8.36 ------------------------------------------
+
+[[case]]
+id          = "enc.e801.signature"
+spec        = ["enc-decode-order", "enc-endian", "app-a-decode"]
+kernel      = "exit"
+bytes_patch = [{ at = 0, size = 1, value = "0x88" }]
+code        = "E801"
+
+[[case]]
+id          = "enc.e802.container-major"
+spec        = ["enc-decode-order"]
+kernel      = "exit"
+bytes_patch = [{ at = 8, size = 2, value = 2 }]
+code        = "E802"
+
+[[case]]
+id          = "enc.e802.container-minor-accepted"
+spec        = ["enc-decode-order", "enc-accept-noncanonical"]
+note        = "a newer container minor version only adds sections; it is read"
+kernel      = "exit"
+bytes_patch = [{ at = 10, size = 2, value = 7 }]
+
+[[case]]
+id          = "enc.e803.isa-minor"
+spec        = ["enc-isa-minor", "enc-decode-order"]
+kernel      = "exit"
+bytes_patch = [{ at = 13, size = 1, value = 2 }]
+code        = "E803"
+
+[[case]]
+id          = "enc.e803.isa-minor-older"
+spec        = ["enc-isa-minor", "ver-zero"]
+note        = "version 0.1 reads no other minor version of major version 0"
+kernel      = "exit"
+bytes_patch = [{ at = 13, size = 1, value = 0 }]
+code        = "E803"
+
+[[case]]
+id          = "enc.e803.isa-major"
+spec        = ["enc-isa-minor", "enc-decode-order"]
+kernel      = "exit"
+bytes_patch = [{ at = 12, size = 1, value = 1 }]
+code        = "E803"
+
+[[case]]
+id       = "enc.e804.short-file"
+spec     = ["enc-decode-order", "enc-bounded", "app-a-filesize"]
+kernel   = "exit"
+truncate = 63
+code     = "E804"
+
+[[case]]
+id          = "enc.e804.file-size"
+spec        = ["enc-decode-order"]
+kernel      = "exit"
+bytes_patch = [{ at = 24, size = 8, value = "0xFFFFFFFFFFFFFFFF" }]
+code        = "E804"
+
+[[case]]
+id          = "enc.e805.crc"
+spec        = ["enc-decode-order"]
+kernel      = "exit"
+bytes_patch = [{ section = "CODE", at = 4, size = 1, value = "0x7F" }]
+keep_crc    = true
+code        = "E805"
+
+[[case]]
+id          = "enc.e806.reserved-header"
+spec        = ["enc-sections", "enc-decode-order"]
+kernel      = "exit"
+bytes_patch = [{ at = 40, size = 1, value = 1 }]
+code        = "E806"
+
+[[case]]
+id          = "enc.e806.section-count"
+spec        = ["enc-sections"]
+kernel      = "exit"
+bytes_patch = [{ at = 16, size = 4, value = 2 }]
+code        = "E806"
+
+[[case]]
+id          = "enc.e806.table-past-file"
+spec        = ["enc-sections", "enc-bounded"]
+kernel      = "exit"
+bytes_patch = [{ at = 32, size = 8, value = "0xFFFFFFFFFFFFFFF8" }]
+code        = "E806"
+
+[[case]]
+id          = "enc.e806.section-past-file"
+spec        = ["enc-sections", "enc-bounded"]
+kernel      = "exit"
+bytes_patch = [{ entry = "CODE", at = 16, size = 8, value = "0xFFFFFFFFFFFFFFF0" }]
+code        = "E806"
+
+[[case]]
+id          = "enc.e806.size-not-entry-multiple"
+spec        = ["enc-sections"]
+kernel      = "fma.f32 r0, r1, 2.0, 3.0"
+bytes_patch = [{ entry = "LITS", at = 16, size = 8, value = 2 }]
+code        = "E806"
+
+[[case]]
+id          = "enc.e806.duplicate-kind"
+spec        = ["enc-sections"]
+kernel      = "fma.f32 r0, r1, 2.0, 3.0"
+bytes_patch = [{ entry = "LITS", at = 0, size = 4, value = "KERN" }]
+code        = "E806"
+
+[[case]]
+id          = "enc.e806.wrong-required-flag"
+spec        = ["enc-required-flag"]
+kernel      = "exit"
+bytes_patch = [{ entry = "STRS", at = 4, size = 4, value = 0 }]
+code        = "E806"
+
+[[case]]
+id          = "enc.e806.missing-code"
+spec        = ["enc-mandatory-sections", "enc-required-flag"]
+note        = "renamed and not REQUIRED, CODE is an unknown section to ignore; then CODE is missing"
+kernel      = "exit"
+bytes_patch = [{ entry = "CODE", at = 4, size = 4, value = 0 }, { entry = "CODE", at = 0, size = 4, value = "CODX" }]
+code        = "E806"
+
+[[case]]
+id            = "enc.e806.nonzero-padding"
+spec          = ["enc-sections"]
+kernel        = "exit"
+append        = "00 00 00 00 00 00 00 01"
+fix_file_size = true
+code          = "E806"
+
+[[case]]
+id            = "enc.e806.zero-padding-accepted"
+spec          = ["enc-sections", "enc-accept-noncanonical"]
+kernel        = "exit"
+append        = "00 00 00 00 00 00 00 00"
+fix_file_size = true
+
+[[case]]
+id          = "enc.e807.unknown-required"
+spec        = ["enc-required-flag"]
+kernel      = """
+@p0 bra.thin L
+L:
+exit"""
+bytes_patch = [{ entry = "HINT", at = 4, size = 4, value = 1 }, { entry = "HINT", at = 0, size = 4, value = "PROG" }]
+code        = "E807"
+
+[[case]]
+id          = "enc.e807.unknown-optional-ignored"
+spec        = ["enc-required-flag", "enc-accept-noncanonical"]
+kernel      = """
+@p0 bra.thin L
+L:
+exit"""
+note        = "the kernel's hint range is emptied and HINT renamed: an unknown section without REQUIRED"
+bytes_patch = [{ section = "KERN", at = 60, size = 4, value = 0 }, { entry = "HINT", at = 0, size = 4, value = "XTRA" }]
+
+[[case]]
+id          = "enc.e816.unknown-optional-not-canonical"
+spec        = ["enc-container-canonical", "enc-accept-noncanonical"]
+kernel      = """
+@p0 bra.thin L
+L:
+exit"""
+note        = "the kernel's hint range is emptied and HINT renamed: an unknown section without REQUIRED"
+bytes_patch = [{ section = "KERN", at = 60, size = 4, value = 0 }, { entry = "HINT", at = 0, size = 4, value = "XTRA" }]
+canonical   = true
+code        = "E816"
+
+# --- The kernel table and strings: step 7 -----------------------------------
+
+[[case]]
+id          = "enc.e808.empty-range-first"
+spec        = ["enc-kernel-entry"]
+kernel      = "exit"
+bytes_patch = [{ section = "KERN", at = 16, size = 4, value = 3 }]
+code        = "E808"
+
+[[case]]
+id          = "enc.e808.range-past-section"
+spec        = ["enc-kernel-entry", "enc-bounded"]
+kernel      = "exit"
+bytes_patch = [{ section = "KERN", at = 12, size = 4, value = "0xFFFFFFFF" }]
+code        = "E808"
+
+[[case]]
+id          = "enc.e808.reserved-models-bit"
+spec        = ["enc-kernel-entry"]
+kernel      = "exit"
+bytes_patch = [{ section = "KERN", at = 72, size = 4, value = 64 }]
+code        = "E808"
+
+[[case]]
+id          = "enc.e808.progress"
+spec        = ["enc-kernel-entry"]
+kernel      = "exit"
+bytes_patch = [{ section = "KERN", at = 76, size = 4, value = 2 }]
+code        = "E808"
+
+[[case]]
+id          = "enc.e808.reserved-entry-bytes"
+spec        = ["enc-kernel-entry"]
+kernel      = "exit"
+bytes_patch = [{ section = "KERN", at = 95, size = 1, value = 1 }]
+code        = "E808"
+
+[[case]]
+id          = "enc.e808.param-kind"
+spec        = ["enc-kernel-entry"]
+module      = """
+.ximx 0.1
+.kernel t
+.params buffer
+    exit
+"""
+bytes_patch = [{ section = "PRMS", at = 0, size = 4, value = 9 }]
+code        = "E808"
+
+[[case]]
+id          = "enc.e808.kernel-name"
+spec        = ["enc-kernel-entry"]
+note        = "STRS is NUL, `t`, NUL; the name becomes `-`"
+kernel      = "exit"
+bytes_patch = [{ section = "STRS", at = 1, size = 1, value = "0x2D" }]
+code        = "E808"
+
+[[case]]
+id          = "enc.e809.name-offset"
+spec        = ["enc-kernel-entry", "enc-decode-order"]
+kernel      = "exit"
+bytes_patch = [{ section = "KERN", at = 0, size = 4, value = "0x00FFFFFF" }]
+code        = "E809"
+
+[[case]]
+id          = "enc.e809.utf8"
+spec        = ["enc-decode-order"]
+kernel      = "exit"
+bytes_patch = [{ section = "STRS", at = 1, size = 1, value = "0xFF" }]
+code        = "E809"
+
+# --- Words: stage A, step 8 -------------------------------------------------
+
+[[case]]
+id     = "enc.e810.reserved-opcode"
+spec   = ["enc-opc-reserved"]
+kernel = "exit"
+patch  = [{ pc = 0, word = 0, lo = 0, width = 8, value = "0x0F" }]
+code   = "E810"
+
+[[case]]
+id     = "enc.e810.held-chan-opcode"
+spec   = ["enc-opc-reserved", "enc-no-programs"]
+kernel = "exit"
+patch  = [{ pc = 0, word = 0, lo = 0, width = 8, value = "0x60" }]
+code   = "E810"
+
+[[case]]
+id     = "enc.e811.r1"
+spec   = ["enc-stage-a-codes", "enc-reserved-space"]
+kernel = "exit"
+patch  = [{ pc = 0, word = 1, lo = 31, width = 1, value = 1 }]
+code   = "E811"
+
+[[case]]
+id     = "enc.e812.ty"
+spec   = ["enc-ty", "enc-reserved"]
+kernel = "add.s32 r3, r1, r2"
+patch  = [{ pc = 0, word = 0, lo = 16, width = 4, value = 13 }]
+code   = "E812"
+
+[[case]]
+id     = "enc.e812.rnd"
+spec   = ["enc-rnd"]
+kernel = "cvt.f32.s32 r2, r1"
+patch  = [{ pc = 0, word = 0, lo = 20, width = 3, value = 5 }]
+code   = "E812"
+
+[[case]]
+id     = "enc.e812.vn"
+spec   = ["enc-vn"]
+kernel = "ld.global.u32 r1, [r2]"
+patch  = [{ pc = 0, word = 0, lo = 28, width = 2, value = 3 }]
+code   = "E812"
+
+[[case]]
+id     = "enc.e812.space"
+spec   = ["enc-sub-layout"]
+kernel = "ld.global.u32 r1, [r2]"
+patch  = [{ pc = 0, word = 0, lo = 8, width = 8, value = 3 }]
+code   = "E812"
+
+[[case]]
+id     = "enc.e812.atom-space-arg"
+spec   = ["enc-sub-layout"]
+kernel = "atom.global.add.u32 r1, [r2], r3"
+patch  = [{ pc = 0, word = 0, lo = 8, width = 8, value = "0x20" }]
+code   = "E812"
+
+[[case]]
+id     = "enc.e812.redop"
+spec   = ["enc-sub-layout", "enc-reserved-space"]
+kernel = "sgreduce.add.u32 r1, r2"
+patch  = [{ pc = 0, word = 0, lo = 8, width = 8, value = 5 }]
+code   = "E812"
+
+[[case]]
+id     = "enc.e812.vote"
+spec   = ["enc-sub-layout"]
+kernel = "sgvote.any p1, p2"
+patch  = [{ pc = 0, word = 0, lo = 8, width = 8, value = 3 }]
+code   = "E812"
+
+[[case]]
+id     = "enc.e812.cmp"
+spec   = ["enc-sub-layout"]
+kernel = "cmp.eq.f32 p1, r1, r2"
+patch  = [{ pc = 0, word = 0, lo = 8, width = 8, value = 14 }]
+code   = "E812"
+
+[[case]]
+id     = "enc.e812.bra-uni"
+spec   = ["enc-sub-layout", "enc-reserved-space"]
+kernel = """
+L:
+bra L"""
+patch  = [{ pc = 0, word = 0, lo = 8, width = 8, value = 1 }]
+code   = "E812"
+
+[[case]]
+id     = "enc.e812.mem-bit-6"
+spec   = ["enc-mem-classes"]
+kernel = "ld.global.u32 r1, [r2]"
+patch  = [{ pc = 0, word = 1, lo = 0, width = 8, value = "0x40" }]
+code   = "E812"
+
+[[case]]
+id     = "enc.e812.mem-order"
+spec   = ["enc-mem-classes"]
+kernel = "ld.global.u32 r1, [r2]"
+patch  = [{ pc = 0, word = 1, lo = 0, width = 8, value = "0x20" }]
+code   = "E812"
+
+[[case]]
+id     = "enc.e812.kind-7"
+spec   = ["enc-signature", "enc-no-programs"]
+kernel = "add.s32 r3, r1, r2"
+patch  = [{ pc = 0, word = 1, lo = 11, width = 3, value = 7 }]
+code   = "E812"
+
+[[case]]
+id     = "enc.e812.register-255"
+spec   = ["enc-same-validation"]
+kernel = "add.s32 r3, r1, r2"
+patch  = [{ pc = 0, word = 2, lo = 8, width = 8, value = 255 }]
+code   = "E812"
+
+[[case]]
+id     = "enc.e812.predicate-high-bits"
+spec   = ["enc-stage-a-codes"]
+kernel = "sel.u32 r3, r1, r2, p0"
+patch  = [{ pc = 0, word = 2, lo = 24, width = 8, value = "0x10" }]
+code   = "E812"
+
+[[case]]
+id     = "enc.e812.held-special-register"
+spec   = ["enc-no-programs"]
+kernel = "mov.u32 r1, %lane"
+patch  = [{ pc = 0, word = 2, lo = 8, width = 8, value = "0x28" }]
+code   = "E812"
+
+[[case]]
+id     = "enc.e812.vector-count"
+spec   = ["enc-vector-count"]
+kernel = "xop.u {r0}, {r1}"
+patch  = [{ pc = 0, word = 3, lo = 0, width = 8, value = 64 }]
+code   = "E812"
+
+[[case]]
+id     = "enc.e812.vector-past-r254"
+spec   = ["enc-vector-count"]
+kernel = "ld.global.v4.u32 {r4..r7}, [r1]"
+patch  = [{ pc = 0, word = 2, lo = 0, width = 8, value = 252 }]
+code   = "E812"
+
+[[case]]
+id     = "enc.e813.kind"
+spec   = ["enc-signature"]
+kernel = "add.s32 r3, r1, r2"
+patch  = [{ pc = 0, word = 1, lo = 11, width = 3, value = 5 }]
+code   = "E813"
+
+[[case]]
+id     = "enc.e816.unused-lit"
+spec   = ["enc-canonical", "enc-one-literal"]
+kernel = "add.s32 r3, r1, r2"
+patch  = [{ pc = 0, word = 3, lo = 0, width = 32, value = 1 }]
+code   = "E816"
+
+[[case]]
+id     = "enc.e816.guard-without-g"
+spec   = ["enc-guard", "enc-canonical"]
+kernel = "exit"
+patch  = [{ pc = 0, word = 0, lo = 24, width = 1, value = 1 }]
+code   = "E816"
+
+[[case]]
+id     = "enc.e816.sub-outside-layout"
+spec   = ["enc-sub-layout", "enc-canonical"]
+kernel = "ld.global.u32 r1, [r2]"
+patch  = [{ pc = 0, word = 0, lo = 8, width = 8, value = 4 }]
+code   = "E816"
+
+[[case]]
+id     = "enc.e816.rnd-off-cvt"
+spec   = ["enc-rnd", "enc-canonical"]
+kernel = "add.s32 r3, r1, r2"
+patch  = [{ pc = 0, word = 0, lo = 20, width = 3, value = 2 }]
+code   = "E816"
+
+[[case]]
+id     = "enc.e816.vn-off-ld-st"
+spec   = ["enc-vn", "enc-canonical"]
+kernel = "add.s32 r3, r1, r2"
+patch  = [{ pc = 0, word = 0, lo = 28, width = 2, value = 1 }]
+code   = "E816"
+
+[[case]]
+id     = "enc.e816.mem-class-none"
+spec   = ["enc-mem-classes", "enc-canonical"]
+kernel = "add.s32 r3, r1, r2"
+patch  = [{ pc = 0, word = 1, lo = 0, width = 8, value = 1 }]
+code   = "E816"
+
+[[case]]
+id     = "enc.e816.rlx-on-atomic"
+spec   = ["enc-mem-atomic-relaxed"]
+kernel = "atom.global.add.u32 r1, [r2], r3"
+patch  = [{ pc = 0, word = 1, lo = 0, width = 8, value = "0x80" }]
+code   = "E816"
+
+[[case]]
+id     = "enc.e816.empty-slot-field"
+spec   = ["enc-signature", "enc-canonical"]
+kernel = "add.s32 r3, r1, r2"
+patch  = [{ pc = 0, word = 1, lo = 23, width = 8, value = 3 }]
+code   = "E816"
+
+[[case]]
+id     = "enc.e816.count-byte-of-absent-slot"
+spec   = ["enc-vector-count", "enc-canonical"]
+kernel = "xop.u {r0}, {r1}"
+patch  = [{ pc = 0, word = 3, lo = 16, width = 8, value = 1 }]
+code   = "E816"
+
+[[case]]
+id     = "enc.e816.first-literal-in-pool"
+spec   = ["enc-canonical", "enc-one-literal"]
+kernel = "fma.f32 r0, r1, 2.0, 3.0"
+patch  = [{ pc = 0, word = 2, lo = 16, width = 8, value = 0 }, { pc = 0, word = 2, lo = 24, width = 8, value = 255 }, { pc = 0, word = 3, lo = 0, width = 32, value = "0x40400000" }]
+code   = "E816"
+
+[[case]]
+id          = "enc.e816.pool-literal-equal-to-lit"
+spec        = ["enc-canonical", "enc-one-literal"]
+kernel      = "fma.f32 r0, r1, 2.0, 3.0"
+bytes_patch = [{ section = "LITS", at = 0, size = 4, value = "0x40000000" }]
+code        = "E816"
+
+[[case]]
+id     = "enc.e816.pool-order"
+spec   = ["enc-canonical"]
+kernel = """
+add.u32 r1, 0, 7
+add.u32 r2, 0, 9"""
+patch  = [{ pc = 0, word = 2, lo = 16, width = 8, value = 1 }, { pc = 1, word = 2, lo = 16, width = 8, value = 0 }]
+code   = "E816"
+
+[[case]]
+id     = "enc.e816.pool-entry-unused"
+spec   = ["enc-canonical"]
+kernel = """
+add.u32 r1, 0, 7
+add.u32 r2, 0, 9"""
+patch  = [{ pc = 1, word = 2, lo = 16, width = 8, value = 0 }]
+code   = "E816"
+
+[[case]]
+id          = "enc.e816.pool-duplicate"
+spec        = ["enc-canonical"]
+kernel      = """
+add.u32 r1, 0, 7
+add.u32 r2, 0, 9"""
+bytes_patch = [{ section = "LITS", at = 4, size = 4, value = 7 }]
+code        = "E816"
+
+[[case]]
+id            = "enc.e816.padding-not-canonical"
+spec          = ["enc-container-canonical", "enc-accept-noncanonical"]
+kernel        = "exit"
+append        = "00 00 00 00 00 00 00 00"
+fix_file_size = true
+canonical     = true
+code          = "E816"
+
+# --- Per kernel: step 9 -----------------------------------------------------
+
+[[case]]
+id     = "enc.e814.pool-index"
+spec   = ["enc-stage-a-codes", "enc-one-literal"]
+kernel = "fma.f32 r0, r1, 2.0, 3.0"
+patch  = [{ pc = 0, word = 2, lo = 24, width = 8, value = 1 }]
+code   = "E814"
+
+[[case]]
+id     = "enc.e814.extension-unit"
+spec   = ["enc-stage-a-codes"]
+kernel = "xop.u {r0}, {r1}"
+patch  = [{ pc = 0, word = 0, lo = 0, width = 8, value = "0x81" }]
+code   = "E814"
+
+[[case]]
+id     = "enc.e815.past-the-end"
+spec   = ["enc-branch"]
+kernel = """
+@p0 bra L
+L:
+exit"""
+patch  = [{ pc = 0, word = 3, lo = 0, width = 32, value = 2 }]
+code   = "E815"
+
+[[case]]
+id     = "enc.e815.before-the-start"
+spec   = ["enc-branch"]
+kernel = """
+@p0 bra L
+L:
+exit"""
+patch  = [{ pc = 0, word = 3, lo = 0, width = 32, value = "0xFFFFFFFF" }]
+code   = "E815"
+
+[[case]]
+id     = "enc.e815.largest-offset"
+spec   = ["enc-branch", "enc-bounded"]
+kernel = """
+@p0 bra L
+L:
+exit"""
+patch  = [{ pc = 0, word = 3, lo = 0, width = 32, value = "0x7FFFFFFF" }]
+code   = "E815"
+
+[[case]]
+id          = "enc.e808.duplicate-label"
+spec        = ["enc-kernel-content"]
+note        = "STRS is NUL, `t`, NUL, `A`, NUL, `B`, NUL; the second label is renamed `A`"
+kernel      = """
+A:
+nop
+B:
+exit"""
+bytes_patch = [{ section = "SYMS", at = 8, size = 4, value = 3 }]
+code        = "E808"
+
+[[case]]
+id          = "enc.e808.label-past-end"
+spec        = ["enc-kernel-content"]
+kernel      = """
+A:
+exit"""
+bytes_patch = [{ section = "SYMS", at = 4, size = 4, value = 99 }]
+code        = "E808"
+
+[[case]]
+id          = "enc.e808.label-at-end-accepted"
+spec        = ["enc-kernel-content"]
+note        = "a label may stand after the last instruction (pc = code_count)"
+kernel      = """
+A:
+exit"""
+bytes_patch = [{ section = "SYMS", at = 4, size = 4, value = 1 }]
+
+[[case]]
+id          = "enc.e808.line-first-pc"
+spec        = ["enc-kernel-content"]
+kernel      = "exit"
+bytes_patch = [{ section = "LINE", at = 0, size = 4, value = 1 }]
+code        = "E808"
+
+[[case]]
+id          = "enc.e808.hint-off-bra"
+spec        = ["enc-kernel-content", "enc-hint-unknown"]
+kernel      = """
+@p0 bra.thin L
+L:
+exit"""
+bytes_patch = [{ section = "HINT", at = 0, size = 4, value = 1 }]
+code        = "E808"
+
+[[case]]
+id          = "enc.e808.hint-unknown-value-dropped"
+spec        = ["enc-hint-unknown", "enc-accept-noncanonical"]
+kernel      = """
+@p0 bra.thin L
+L:
+exit"""
+bytes_patch = [{ section = "HINT", at = 6, size = 2, value = 9 }]
+
+[[case]]
+id          = "enc.e808.hint-unknown-key-dropped"
+spec        = ["enc-hint-unknown"]
+kernel      = """
+@p0 bra.thin L
+L:
+exit"""
+bytes_patch = [{ section = "HINT", at = 4, size = 2, value = "0x8000" }]
+
+# --- The encoder: E817 ------------------------------------------------------
+
+[[case]]
+id     = "enc.e817.program"
+spec   = ["enc-no-programs", "enc-e817", "app-a-unencodable"]
+module = """
+.ximx 0.1
+.program p
+.role main kernel=k threads=32
+.channel jobs depth=16
+.end
+.kernel k
+    chan.count r1, jobs
+    exit
+"""
+refuse = "E817"
+
+# --- Extension units: R8.30 ---------------------------------------------------
+
+[[case]]
+id     = "enc.e808.unit-first-use-order"
+spec   = ["enc-kernel-content"]
+note   = "units are numbered in first-use order: pc 0 now uses unit 1 before unit 0 is used"
+kernel = """
+xop.a {r0}, {r0}
+xop.b {r1}, {r1}"""
+patch  = [{ pc = 0, word = 0, lo = 0, width = 8, value = "0x81" }, { pc = 1, word = 0, lo = 0, width = 8, value = "0x80" }]
+code   = "E808"
+
+[[case]]
+id     = "enc.e808.unit-never-used"
+spec   = ["enc-kernel-content"]
+kernel = """
+xop.a {r0}, {r0}
+xop.b {r1}, {r1}"""
+patch  = [{ pc = 1, word = 0, lo = 0, width = 8, value = "0x80" }]
+code   = "E808"
+
+[[case]]
+id          = "enc.e808.unit-name-over-16-bytes"
+spec        = ["enc-kernel-content", "enc-bounded"]
+note        = "STRS is NUL, `t`, NUL, the 16-byte unit name, NUL, `L`, NUL; the name's NUL becomes `q`"
+kernel      = """
+L:
+xop.abcdefghijklmnop {r0}, {r0}"""
+bytes_patch = [{ section = "STRS", at = 19, size = 1, value = "0x71" }]
+code        = "E808"

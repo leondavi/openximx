@@ -1,0 +1,7 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// A file without a version header is version 0.1.
+.kernel version_default
+    .params buffer
+    ld.arg r0, [0]
+    st.global.u32 [r0], 7

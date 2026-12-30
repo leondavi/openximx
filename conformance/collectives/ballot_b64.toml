@@ -1,0 +1,41 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "collectives.ballot.b64"
+title  = "sgvote.ballot.b64 at SG widths 8, 32 and 64"
+spec   = ["tangled-C4", "state-pairs", "ver-capabilities"]
+since  = "0.1"
+
+# derivation:
+#   64 threads; per FORMAT.md §2.2 an implementation without the sg64
+#   capability reports SKIP for sgsize=64 only.
+#   Words in order (low, high) for lane >= 40, lane >= 24, odd lanes:
+#   width 64: (0, 0xffffff00), (0xff000000, 0xffffffff),
+#             (0xaaaaaaaa, 0xaaaaaaaa)
+#   width 32: (0, 0), (0xff000000, 0), (0xaaaaaaaa, 0)
+#   width 8:  (0, 0), (0, 0), (0xaa, 0)
+
+[launch]
+grid  = [1, 1, 1]
+block = [64, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 384
+init  = "zero"
+
+[params]
+sgsize = [8, 32, 64]
+
+[expect]
+kind = "identical"
+
+[expect."sgsize=8"]
+out = ["0*256", "170*64", "0*64"]
+
+[expect."sgsize=32"]
+out = ["0*128", "4278190080*64", "0*64", "2863311530*64", "0*64"]
+
+[expect."sgsize=64"]
+out = ["0*64", "4294967040*64", "4278190080*64", "4294967295*64", "2863311530*128"]

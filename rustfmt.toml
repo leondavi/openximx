@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: David Leon
+
+# The same layout as simpipe, so code moves between the two unchanged.
+max_width = 120
+use_small_heuristics = "Max"

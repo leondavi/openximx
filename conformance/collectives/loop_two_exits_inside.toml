@@ -1,0 +1,32 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "collectives.loop.two_exits_inside"
+title  = "The same, with the break body kept in the loop by a never-taken branch"
+spec   = ["tangled-C1", "tangled-C6", "cf-R10.7", "cf-R10.6", "cf-R10.6a"]
+since  = "0.1"
+
+# derivation:
+#   "@p6 bra LOOP" is never taken, but it is an edge of the CFG (`cf-R10.6`): the
+#   loop now encloses FOUND.
+#   Each execution of the reduction counts its participants, and r4 = r4*100 + count.
+#   FOUND: lane l < 4 arrives with iteration count l, so each of the lanes 0-3
+#   executes its own instance: 1. DONE: outside the loop, all lanes: 32.
+#   Lanes 0-3: 1, 32 -> 132. Lanes 4-31: 32.
+
+[launch]
+grid  = [1, 1, 1]
+block = [32, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 32
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[expect]
+kind = "identical"
+out  = ["132*4", "32*28"]

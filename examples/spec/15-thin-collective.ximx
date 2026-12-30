@@ -1,0 +1,18 @@
+.ximx 0.1
+// spec 15 §15.4, rules R15.1, R15.11 and R11.3 (DESIGN.md 6.7, A4 and A6): a collective on a thin path.
+// Launch with a buffer of one word per thread.
+// Expected (every column, every hybrid setting, hints honoured or ignored):
+// out[lid] = 6 when %lane < 4, otherwise 0.
+.kernel thin_collective
+.params buffer
+    ld.arg.u32 r0, [0]
+    mov.u32 r1, %lane
+    mov.u32 r3, 0
+    cmp.ge.u32 p0, r1, 4
+    @p0 bra.thin SKIP
+    sgreduce.add.u32 r3, r1
+SKIP:
+    mov.u32 r4, %lid.x
+    shl.u32 r4, r4, 2
+    add.u32 r4, r4, r0
+    st.global.u32 [r4], r3

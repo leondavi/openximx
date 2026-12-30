@@ -1,0 +1,32 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "collectives.reduce.f32_lane_order"
+title  = ".f32 sgreduce adds sequentially in ascending lane order"
+spec   = ["tangled-C5", "num-f32", "app-a-f32-sgsize"]
+since  = "0.1"
+
+# derivation:
+#   1e8 is exact in binary32 and its ulp is 8. `tangled-C5` adds sequentially from
+#   lane 0: 1e8 + 1.0 rounds back to 1e8 (every f32 result rounds to
+#   nearest, ties to even, `num-f32`), and so does
+#   each of the 31 additions: 1e8 = 100000000. A pairwise tree would give
+#   100000024 and descending order 100000032. cvt.rn to u32 is
+#   exact.
+
+[launch]
+grid  = [1, 1, 1]
+block = [32, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 32
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[expect]
+kind = "identical"
+out  = ["100000000*32"]

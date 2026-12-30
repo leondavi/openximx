@@ -1,0 +1,20 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Shuffle segment widths from a register: 6 is rounded down to 4, and 0 means
+// the whole SG. Results go to out[k*32 + lid].
+.ximx 0.1
+.kernel shuffle_segment_width
+    .params buffer
+    ld.arg r0, [0]
+    mov r1, %lane
+    mov r2, 6
+    sgshuffle.down.b32 r3, r1, 2, r2
+    sgshuffle.up.b32 r5, r1, 2, r2
+    mov r2, 0
+    sgshuffle.down.b32 r6, r1, 2, r2
+    mov r9, %lid.x
+    shl r9, r9, 2
+    add r9, r9, r0
+    st.global.u32 [r9], r3
+    st.global.u32 [r9+128], r5
+    st.global.u32 [r9+256], r6

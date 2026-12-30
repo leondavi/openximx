@@ -1,0 +1,12 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// wgbcast reads thread 1, whose guard is false.
+.ximx 0.1
+.kernel wgbcast_noncontributor
+    .params buffer
+    ld.arg r0, [0]
+    mov r1, %lid.x
+    and r2, r1, 1
+    cmp.eq.u32 p0, r2, 0
+    @p0 wgbcast.b32 r3, r1, 1
+    st.global.u32 [r0], r3

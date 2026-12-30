@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Named simpipe configurations for the memory suite.
+# A memory test selects them with the implementation sweep key `config`
+# ([impl.simpipe.sweep] config = [...]); the runner applies the named `set`
+# on top of the point's settings. `preset` selects a simpipe GPU preset
+# (`simpipe gpu -p`); every other key is a `--set` path. Other
+# implementations ignore this file.
+format = 1
+
+[[config]]
+name = "default"
+set  = { preset = "edu-small", num_sms = 4 }
+
+[[config]]
+name = "xbar40"
+set  = { preset = "edu-small", num_sms = 4, "xbar.latency" = 40, l2_slices = 2 }
+
+[[config]]
+name = "xbar40p8"
+set  = { preset = "edu-small", num_sms = 4, "xbar.latency" = 40, l2_slices = 2, "xbar.port_bytes" = 8 }
+
+[[config]]
+name = "rm"
+set  = { preset = "research-medium", num_sms = 4 }

@@ -1,0 +1,37 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "barriers.t04.loop_barrier_strict"
+title  = "A barrier in a loop with a thread-dependent trip count: refused under strict checking"
+spec   = ["sync-B-4b", "sync-detectors", "sync-D-B2", "sync-check-settings", "app-a-bar-nonuniform"]
+since  = "0.1"
+tags   = ["ci"]
+
+# derivation:
+#   Threads arrive at one phase from the loop's barrier and from the final
+#   barrier, which can be reached from the first and lies outside its loop: not
+#   uniform (`sync-B-4c`), so B-4b.
+#   B-4b is undefined and detected (D-B1, D-B2, D-B3); the conformance suite
+#   runs strict (`sync-check-settings`), which stops the launch with E910 naming the detector
+#   (D-B2; spec 17.5).
+
+[launch]
+grid  = [1, 1, 1]
+block = [64, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 64
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[impl.simpipe]
+set = { sync_check = "strict" }
+
+[expect]
+kind  = "refused"
+stage = "run"
+code  = "E910"

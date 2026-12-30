@@ -1,0 +1,17 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// T12: a WG collective on both sides of an if/else.
+.ximx 0.1
+.kernel t12_wg_collective_divergent
+    .params buffer
+    ld.arg r0, [0]
+    mov r1, %lid.x
+    and r2, r1, 1
+    cmp.eq.u32 p0, r2, 0
+    @p0 bra EVEN
+    wgreduce.add.u32 r3, r1
+    bra DONE
+EVEN:
+    wgreduce.add.u32 r3, r1
+DONE:
+    st.global.u32 [r0], r3

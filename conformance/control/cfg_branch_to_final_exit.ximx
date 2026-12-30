@@ -1,0 +1,25 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Worked CFG 8: a guarded branch to the kernel's final unguarded exit inside
+// an if/else. By rule E1 it keeps only its fall-through edge, so it is not a
+// divergent branch of the CFG: its reconvergence point is the next instruction,
+// and the enclosing branch still reconverges at JOIN.
+.ximx 0.1
+.kernel cfg_branch_to_final_exit
+    .params buffer
+    ld.arg r0, [0]
+    mov r1, %lane
+    shl r3, r1, 2
+    add r3, r3, r0
+    cmp.lt.u32 p0, r1, 16
+    cmp.eq.u32 p1, r1, 4
+    @p0 bra THEN
+    add r2, r1, 1
+    bra JOIN
+THEN:
+    @p1 bra END
+    add r2, r1, 2
+JOIN:
+    st.global.u32 [r3], r2
+END:
+    exit

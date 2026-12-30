@@ -1,0 +1,36 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "memory.l31.channel_mp"
+title  = "Data written before chan.send is visible after the matching chan.recv"
+spec   = ["sync-ordering-table", "mm-A5", "mm-cause", "mm-sw-channel", "sync-channel-order"]
+since  = "0.1"
+requires = ["programs", "channels"]
+entry  = "chan_mp"
+tags   = ["nightly"]
+
+# derivation:
+#   chan.send of a word sw the chan.recv that takes it, at .wg (`sync-ordering-table`). Producer
+#   i writes data[i] = i + 1 and then sends i; whichever consumer receives i reads
+#   data[i] cause-after the write: i + 1, so r4 = 1 in every consumer, whatever
+#   the order in which words are received.
+
+[launch]
+grid  = [1, 1, 1]
+block = [64, 1, 1]
+
+[[buffer]]
+name  = "data"
+type  = "u32"
+count = 32
+init  = "zero"
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 32
+init  = "zero"
+
+[expect]
+kind = "identical"
+out  = ["1*32"]

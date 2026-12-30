@@ -1,0 +1,16 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The 0fXXXXXXXX form gives an exact binary32 pattern, NaN payloads and
+// negative zero included.
+.ximx 0.1
+.kernel float_hex
+    .params buffer
+    ld.arg r0, [0]
+    mov.f32 r1, 0f7fc00001
+    st.global.u32 [r0], r1
+    mov.f32 r1, 0f80000000
+    st.global.u32 [r0+4], r1
+    mov.f32 r1, 0f3F800000
+    st.global.u32 [r0+8], r1
+    mov.f32 r1, 0fff800001
+    st.global.u32 [r0+12], r1

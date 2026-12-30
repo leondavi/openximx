@@ -1,0 +1,54 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: David Leon
+
+# Licensing metadata in the REUSE 3.3 format (https://reuse.software/spec-3.3/).
+# Source files carry their own SPDX headers; this file covers the files that
+# cannot carry a comment, and the copied test corpus, whose origin and licence
+# are recorded in tests/corpus/README.md.
+
+version = 1
+
+[[annotations]]
+path = ["spec/**", "*.md", "LICENSE", "Cargo.lock"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "David Leon"
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+# The logo's exports, which cannot carry a comment (assets/logo/README.md).
+[[annotations]]
+path = ["assets/logo/png/**"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "David Leon"
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+# The corpus copied from simpipe (GPL-3.0-or-later; see tests/corpus/README.md).
+[[annotations]]
+path = ["tests/corpus/simpipe/examples/gpu/*.simt", "tests/corpus/simpipe/docs/**", "tests/corpus/simpipe/testdata/**", "tests/corpus/opencl/examples/gpu/opencl/**"]
+precedence = "override"
+SPDX-FileCopyrightText = "David Leon"
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+# Code generated from third-party OpenCL kernels keeps the suite's licence.
+[[annotations]]
+path = ["tests/corpus/*/examples/gpu/thirdparty/rodinia/**"]
+precedence = "override"
+SPDX-FileCopyrightText = "2008-2011 University of Virginia"
+SPDX-License-Identifier = "LicenseRef-Rodinia"
+
+[[annotations]]
+path = ["tests/corpus/*/examples/gpu/thirdparty/shoc/**"]
+precedence = "override"
+SPDX-FileCopyrightText = "2011 UT-Battelle, LLC"
+SPDX-License-Identifier = "BSD-3-Clause"
+
+[[annotations]]
+path = ["tests/corpus/*/examples/gpu/thirdparty/parboil/**"]
+precedence = "override"
+SPDX-FileCopyrightText = "2010 The Board of Trustees of the University of Illinois"
+SPDX-License-Identifier = "NCSA"
+
+[[annotations]]
+path = ["tests/corpus/*/examples/gpu/thirdparty/khronos/**"]
+precedence = "override"
+SPDX-FileCopyrightText = "2023 The Khronos Group Inc."
+SPDX-License-Identifier = "Apache-2.0"

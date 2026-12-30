@@ -1,0 +1,40 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "memory.l32.grid_sync_mp"
+title  = "MP across WGs through grid.sync"
+spec   = ["sync-grid-sync", "sync-ordering-table", "mm-A5", "mm-cause"]
+since  = "0.1"
+tags   = ["ci"]
+
+# derivation:
+#   grid.sync is a release and an acquire at .dev for every thread of the grid
+#   (`sync-grid-sync`, 12.5), so the write is cause-before the read: 1.
+
+[launch]
+grid  = [2, 1, 1]
+block = [32, 1, 1]
+cooperative = true
+
+[[buffer]]
+name  = "x"
+type  = "u32"
+count = 1
+init  = "zero"
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 1
+init  = "zero"
+
+[impl.simpipe]
+set = { num_sms = 4 }
+
+[impl.simpipe.sweep]
+memory_model = ["coherent", "relaxed"]
+
+[expect]
+kind = "identical"
+x   = [1]
+out = [1]

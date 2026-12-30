@@ -1,0 +1,26 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// T16: an SG shuffle by lanes 0-15 while lanes 16-31 spin on a
+// flag the shufflers set afterwards; spinners on the taken path.
+.ximx 0.1
+.kernel t16_sibling_spin_taken
+    .params buffer
+    .local 64
+    ld.arg r0, [0]
+    mov r1, %lane
+    mov r7, 0
+    cmp.lt.u32 p0, r1, 16
+    @!p0 bra SPIN
+    sgshuffle.xor.b32 r7, r1, 1
+    atom.local.exch.release.wg.u32 r8, [0], 1
+    bra JOIN
+SPIN:
+    atom.local.add.acquire.wg.u32 r9, [0], 0
+    cmp.eq.u32 p1, r9, 0
+    @p1 bra SPIN
+    mov r7, 99
+JOIN:
+    mov r4, %lid.x
+    shl r4, r4, 2
+    add r4, r4, r0
+    st.global.u32 [r4], r7

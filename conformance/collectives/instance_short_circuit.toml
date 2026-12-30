@@ -1,0 +1,32 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "collectives.instance.short_circuit"
+title  = "The block behind a short-circuit condition is one instance"
+spec   = ["tangled-C1", "tangled-C6", "cf-R10.2"]
+since  = "0.1"
+
+# derivation:
+#   THEN is reached from both branches, and the reconvergence point of the first
+#   is JOIN, behind it. No loop encloses either reduction, so each is one instance
+#   (`tangled-C1`).
+#   Each execution of the reduction counts its participants, and r4 = r4*100 + count.
+#   THEN: lanes 0-3 (first branch) and 28-31 (second): 8. JOIN: all lanes: 32.
+#   Lanes 0-3 and 28-31: 8, 32 -> 832. Lanes 4-27: 32.
+
+[launch]
+grid  = [1, 1, 1]
+block = [32, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 32
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[expect]
+kind = "identical"
+out  = ["832*4", "32*24", "832*4"]

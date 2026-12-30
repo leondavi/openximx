@@ -1,0 +1,58 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "memory.l24.corr_atomic_plain"
+title  = "CoRR with atom.or then a plain read and a plain writer: racy, every outcome allowed"
+spec   = ["mm-bounded-ub"]
+since  = "0.1"
+tags   = ["nightly"]
+
+# derivation:
+#   The plain writer races with the atomic read: every outcome is
+#   allowed.
+
+[launch]
+grid  = [2, 1, 1]
+block = [512, 1, 1]
+
+[[buffer]]
+name  = "data"
+type  = "u32"
+count = 65536
+init  = "zero"
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 256
+init  = "zero"
+
+[[scalar]]
+name  = "step"
+value = 0
+
+[params]
+sgsize = 32
+
+[sweep]
+"scalar.step" = [0, 4, 8, 12, 16, 20, 24, 28, 32, 36]
+
+[impl.simpipe]
+set = { num_sms = 4 }
+
+[impl.simpipe.sweep]
+memory_model = ["coherent", "relaxed"]
+config       = ["default", "xbar40"]
+
+[nightly.sweep]
+"scalar.step" = [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40]
+
+[nightly.impl.simpipe.sweep]
+config = ["default", "xbar40", "xbar40p8", "rm"]
+
+[expect]
+kind      = "allowed"
+outcome   = ["out[5]", "out[6]"]
+instances = { count = 16, stride = { out = 16 } }
+allowed   = [[0, 0], [0, 1], [1, 0], [1, 1]]
+interesting = [[1, 0]]

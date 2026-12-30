@@ -1,0 +1,10 @@
+.ximx 0.1
+// spec 12 §12.3.2, rule B-4b (test T05): half of each SG arrives inside an if, then everyone after the join.
+// Expected: undefined; under sync_check = strict the launch stops with D-B2 (and D-B1 in SIMT).
+.kernel b4b_inside_and_after
+    mov.u32 r1, %lane
+    cmp.lt.u32 p0, r1, 16
+    @!p0 bra JOIN
+    barrier.wait
+JOIN:
+    barrier.wait

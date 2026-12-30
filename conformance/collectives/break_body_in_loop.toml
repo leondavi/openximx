@@ -1,0 +1,30 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "collectives.break.body_in_loop"
+title  = "A never-taken branch to the head keeps a break body in its iteration"
+spec   = ["tangled-C1", "tangled-C6", "cf-R10.7", "cf-R10.6", "cf-R10.6a"]
+since  = "0.1"
+
+# derivation:
+#   Spec §11.7, derivation 3 (examples/spec/11-break-body-in-loop.ximx). The branch
+#   after the reduction is never taken but gives FOUND a path back to LOOP, so the
+#   loop encloses it (`cf-R10.6`). Lane l < 4 arrives with count l: four instances of
+#   one lane each: 1. Lanes 4-31 never reach it: 0.
+
+[launch]
+grid  = [1, 1, 1]
+block = [32, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 32
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[expect]
+kind = "identical"
+out  = ["1*4", "0*28"]

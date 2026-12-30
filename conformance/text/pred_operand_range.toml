@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "text.pred.operand_range"
+title  = "A predicate destination p9 is refused with E202"
+spec   = ["text-lexical"]
+since  = "0.1"
+
+# derivation:
+#   `text-lexical`: a p-operand that is not p0-p7 is E202 (B9 reported E204 for one
+#   form and E202 for another; the spec makes both E202).
+
+[expect]
+kind  = "refused"
+stage = "assemble"
+code  = "E202"

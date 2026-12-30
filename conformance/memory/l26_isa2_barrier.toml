@@ -1,0 +1,62 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "memory.l26.isa2_barrier"
+title  = "ISA2 through a bare barrier then a .dev release: (1, 0) forbidden"
+spec   = ["mm-A5", "mm-cause", "sync-B-7", "mm-sw-barrier", "sync-ordering-table", "mm-sc-drf"]
+since  = "0.1"
+tags   = ["ci"]
+
+# derivation:
+#   T0's write is po-before its barrier arrival, which sw T1's completed wait
+#   (B-7, a bare barrier orders global memory at .wg; T0 and T1 share the WG).
+#   T1's release on y is po-after the wait and sw T2's acquire when r13 = 1.
+#   cause is transitive across scopes (HRF-indirect, `mm-race`), so the write of x is
+#   cause-before T2's read and A5 forbids (1, 0).
+#   All T0 and T1 threads reach the one barrier.wait instruction (B-4).
+
+[launch]
+grid  = [2, 1, 1]
+block = [512, 1, 1]
+
+[[buffer]]
+name  = "data"
+type  = "u32"
+count = 65536
+init  = "zero"
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 256
+init  = "zero"
+
+[[scalar]]
+name  = "step"
+value = 0
+
+[params]
+sgsize = 32
+
+[sweep]
+"scalar.step" = [0, 4, 8, 12, 16, 20, 24, 28, 32, 36]
+
+[impl.simpipe]
+set = { num_sms = 4 }
+
+[impl.simpipe.sweep]
+memory_model = ["coherent", "relaxed"]
+config       = ["default", "xbar40"]
+
+[nightly.sweep]
+"scalar.step" = [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40]
+
+[nightly.impl.simpipe.sweep]
+config = ["default", "xbar40", "xbar40p8", "rm"]
+
+[expect]
+kind      = "allowed"
+outcome   = ["out[5]", "out[6]"]
+instances = { count = 8, stride = { out = 16 } }
+allowed   = [[0, 0], [0, 1], [1, 1]]
+forbidden = [[1, 0]]

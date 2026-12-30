@@ -1,0 +1,41 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "barriers.t05.half_barrier_count"
+title  = "A barrier inside an if taken by half of each SG, then one after the join: counted, never a crash or hang"
+spec   = [
+    "sync-B-4b",
+    "sync-detectors",
+    "sync-check-settings",
+    "app-a-bar-nonuniform",
+    "app-a-detectors",
+]
+since  = "0.1"
+
+# derivation:
+#   Lanes 0-15 arrive inside the if and lanes 16-31 at the barrier after JOIN,
+#   in one phase, and the second barrier can be reached from the first without a
+#   new iteration: not uniform (`sync-B-4c`), so B-4b.
+#   Its outcome is not specified. With the default checking ("count", `sync-check-settings`)
+#   the implementation counts it and changes neither results nor timing; the
+#   launch must not crash or hang the host. A checker run reports D-B2.
+
+[launch]
+grid  = [1, 1, 1]
+block = [64, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 64
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[impl.simpipe]
+set = { sync_check = "count" }
+
+[expect]
+kind   = "ub"
+detect = "D-B2"

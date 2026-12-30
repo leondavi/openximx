@@ -1,0 +1,24 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Infinity and NaN literals are case-insensitive.
+.ximx 0.1
+.kernel float_inf
+    .params buffer, buffer
+    ld.arg r0, [0]
+    ld.arg r5, [1]
+    mov.f32 r1, inf
+    st.global.u32 [r0], r1
+    mov.f32 r1, INF
+    st.global.u32 [r0+4], r1
+    mov.f32 r1, Infinity
+    st.global.u32 [r0+8], r1
+    mov.f32 r1, -INF
+    st.global.u32 [r0+12], r1
+    mov.f32 r1, -infinity
+    st.global.u32 [r0+16], r1
+    mov.f32 r1, nan
+    st.global.u32 [r5], r1
+    mov.f32 r1, NaN
+    st.global.u32 [r5+4], r1
+    mov.f32 r1, NAN
+    st.global.u32 [r5+8], r1

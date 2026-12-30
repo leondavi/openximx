@@ -1,0 +1,40 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "barriers.t01.tree_reduction"
+title  = "A converged barrier per step of a tree reduction"
+spec   = [
+    "sync-B-6",
+    "sync-B-7",
+    "mm-sw-barrier",
+    "sync-B-1",
+    "modes-identical",
+    "modes-invariants",
+    "app-a-local",
+]
+since  = "0.1"
+tags   = ["ci"]
+
+# derivation:
+#   Every thread reaches each barrier.wait at the same static instruction with
+#   its SG converged (the divergent "@p0 bra SKIP" reconverges at SKIP first).
+#   Each phase completes when all 64 threads arrived (B-6) and orders the local
+#   stores of the step before the loads of the next (B-7). After strides 32, 16,
+#   ..., 1, local[0] = 0 + 1 + ... + 63 = 2016, read by every thread.
+
+[launch]
+grid  = [1, 1, 1]
+block = [64, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 64
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[expect]
+kind = "identical"
+out  = ["2016*64"]

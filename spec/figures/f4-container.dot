@@ -1,0 +1,31 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: David Leon
+// Figure F4 (spec chapter 8): the .xbin container in canonical order.
+digraph F4 {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=11, label="Figure F4. A canonical .xbin file (chapter 8 §8.8): header, section table, then the sections in canonical order.\nKERN entries hold ranges (first, count) into CODE, LITS, SYMS, PRMS, XOPS, LINE and HINT, and string offsets into STRS.", labelloc=b];
+  node [shape=plaintext, fontname="Helvetica", fontsize=9];
+  file [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4">
+    <tr><td bgcolor="#eeeeee"><b>offset</b></td><td bgcolor="#eeeeee"><b>content</b></td></tr>
+    <tr><td>0</td><td port="hdr" bgcolor="#dbe8f7">header, 64 bytes: signature 89 58 42 49 4E 0D 0A 1A, container 1.0, ISA version, section_count, CRC-32, file_size, section_table_offset</td></tr>
+    <tr><td>64</td><td port="tab" bgcolor="#dbe8f7">section table: section_count x 24 bytes (kind, flags: REQUIRED, offset, size)</td></tr>
+    <tr><td>8-aligned</td><td port="strs">STRS (required): NUL-terminated UTF-8 strings; offset 0 = ""</td></tr>
+    <tr><td>8-aligned</td><td port="kern" bgcolor="#dff2df">KERN (required): 96-byte kernel entries</td></tr>
+    <tr><td>16-aligned</td><td port="code" bgcolor="#fff3c4">CODE (required): 16-byte instruction words of every kernel</td></tr>
+    <tr><td>8-aligned</td><td>LITS: 32-bit literal pools</td></tr>
+    <tr><td>8-aligned</td><td>PRMS: parameter kinds</td></tr>
+    <tr><td>8-aligned</td><td>XOPS: extension-unit names (string offsets)</td></tr>
+    <tr><td>8-aligned</td><td bgcolor="#f2f2f2">SYMS (optional): labels {name, pc}</td></tr>
+    <tr><td>8-aligned</td><td bgcolor="#f2f2f2">LINE (optional): source lines {pc, line}</td></tr>
+    <tr><td>8-aligned</td><td bgcolor="#f2f2f2">HINT (optional): placement hints {pc, key, value}</td></tr>
+  </table>>];
+  k [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="3">
+    <tr><td bgcolor="#dff2df"><b>kernel entry (96 bytes)</b></td></tr>
+    <tr><td>name (STRS offset), flags</td></tr>
+    <tr><td>code_first, code_count</td></tr>
+    <tr><td>lit, sym, param, xop, line, hint ranges</td></tr>
+    <tr><td>regs_used, local_bytes, models, progress</td></tr>
+    <tr><td>16 reserved bytes</td></tr>
+  </table>>];
+  file:kern -> k;
+  file:tab -> file:strs [style=dashed, arrowsize=0.5];
+}

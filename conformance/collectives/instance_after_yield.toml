@@ -1,0 +1,30 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "collectives.instance.after_yield"
+title  = "Collective after a memory-polling loop, laid out before it"
+spec   = ["tangled-C1", "tangled-C6", "tangled-C5", "prog-instance-completion", "app-a-its-yield"]
+since  = "0.1"
+
+# derivation:
+#   out[128] (byte 512) stays 0, so r8 = 0 and lane l iterates 100*l times.
+#   No loop encloses the reduction at DONE, so it is one instance of all 32 lanes
+#   and counts them: 32. A yield is a scheduling event and does not split an
+#   instance (`tangled-C1` names only loop iterations). out[32..255] stay 0.
+
+[launch]
+grid  = [1, 1, 1]
+block = [32, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 256
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[expect]
+kind = "identical"
+out  = ["32*32", "0*224"]

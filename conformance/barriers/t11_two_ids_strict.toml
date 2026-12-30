@@ -1,0 +1,40 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "barriers.t11.two_ids_strict"
+title  = "One SG split between two barrier ids: E910 under strict checking where a detector covers it"
+spec   = ["sync-B-4b", "sync-D-B1", "sync-detectors", "sync-check-settings", "app-a-bar-nonuniform"]
+since  = "0.1"
+
+# derivation:
+#   The lanes of one SG are split between barrier.wait 1 and barrier.wait 0:
+#   a non-uniform arrival, B-4b (the spec names T11 as an example). Its outcome
+#   is undefined: a deadlock (E905) and a completion are both allowed.
+#   Under strict checking, D-B1 fires in SIMT (the barrier issues with an active
+#   mask different from the SG's live mask): E910 at run time. D-B2 and D-B3 as
+#   specified do not cover two different ids, so in ITS and MIMD the outcome
+#   stays undefined (ub: no crash or hang). See README.
+
+[launch]
+grid  = [1, 1, 1]
+block = [32, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 1
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[impl.simpipe]
+set = { sync_check = "strict" }
+
+[expect]
+kind = "ub"
+
+[expect.simt]
+kind  = "refused"
+stage = "run"
+code  = "E910"

@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "ub.limits.registers"
+title  = "A kernel may use registers up to r254 with .reg 255"
+spec   = ["state-registers", "prog-model-resources", "app-a-regs"]
+since  = "0.1"
+
+# derivation:
+#   `state-registers`: r0-r254, at most 255; .reg 255 declares them all.
+#   r253 = 254 + 1 = 255. An implementation with fewer registers refuses the
+#   launch (E607); simpipe provides 255.
+
+[launch]
+grid  = [1, 1, 1]
+block = [1, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 1
+init  = "zero"
+
+[expect]
+kind = "identical"
+out  = [255]

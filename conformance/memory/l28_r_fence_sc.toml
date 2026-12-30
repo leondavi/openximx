@@ -1,0 +1,59 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "memory.l28.r_fence_sc"
+title  = "R with fence.sc in both threads: (final y = 2, r = 0) forbidden"
+spec   = ["mm-A4", "mm-sw-fence-sc", "mm-A1", "mm-A5", "mm-cause"]
+since  = "0.1"
+tags   = ["ci"]
+
+# derivation:
+#   If T0's fence is first in S it sw T1's, so x = 1 is cause-before T1's read:
+#   r13 = 1 (A5). Otherwise T1's fence sw T0's, so y = 2 is cause-before y = 1
+#   and A1 makes the final y = 1. Final y = 2 with r13 = 0 is forbidden.
+
+[launch]
+grid  = [2, 1, 1]
+block = [512, 1, 1]
+
+[[buffer]]
+name  = "data"
+type  = "u32"
+count = 65536
+init  = "zero"
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 256
+init  = "zero"
+
+[[scalar]]
+name  = "step"
+value = 0
+
+[params]
+sgsize = 32
+
+[sweep]
+"scalar.step" = [0, 4, 8, 12, 16, 20, 24, 28, 32, 36]
+
+[impl.simpipe]
+set = { num_sms = 4 }
+
+[impl.simpipe.sweep]
+memory_model = ["coherent", "relaxed"]
+config       = ["default", "xbar40"]
+
+[nightly.sweep]
+"scalar.step" = [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40]
+
+[nightly.impl.simpipe.sweep]
+config = ["default", "xbar40", "xbar40p8", "rm"]
+
+[expect]
+kind      = "allowed"
+outcome   = ["data[32]", "out[5]"]
+instances = { count = 16, stride = { out = 16, data = 256 } }
+allowed   = [[1, 0], [1, 1], [2, 1]]
+forbidden = [[2, 0]]

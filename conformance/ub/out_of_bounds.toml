@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "ub.memory.out_of_bounds"
+title  = "An access outside every buffer stops the launch"
+spec   = ["state-bounds", "app-a-oob"]
+since  = "0.1"
+
+# derivation:
+#   `state-bounds`: a global access MUST lie within an allocated buffer;
+#   otherwise a run-time error, E902 (spec 17.5), with no other memory touched.
+
+[launch]
+grid  = [1, 1, 1]
+block = [1, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 1
+init  = "zero"
+
+[expect]
+kind  = "refused"
+stage = "run"
+code  = "E902"

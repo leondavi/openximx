@@ -1,0 +1,11 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Stores %cuid and %clock; their values depend on placement and timing.
+.ximx 0.1
+.kernel cuid_clock
+    .params buffer
+    ld.arg r0, [0]
+    mov r1, %cuid
+    mov r2, %clock
+    st.global.u32 [r0], r1
+    st.global.u32 [r0+4], r2

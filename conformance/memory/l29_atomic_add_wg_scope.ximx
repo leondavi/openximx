@@ -1,0 +1,21 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Thread 0 of each of 2 WGs adds 1 to one word with a .wg atomic; repeated
+// over the delay sweep (the delay here only shifts WG 1).
+.ximx 0.1
+.kernel l29_atomic_add_wg_scope
+    .params buffer, buffer, scalar
+    ld.arg r0, [0]
+    ld.arg r1, [1]
+    ld.arg r3, [2]
+    mov r4, %lid.x
+    cmp.ne.u32 p0, r4, 0
+    @p0 exit
+    mov r7, %wgid.x
+    mul.u32 r10, r7, r3
+    mov r20, 0
+DL:
+    add r20, r20, 1
+    cmp.lt.u32 p1, r20, r10
+    @p1 bra DL
+    atom.global.add.relaxed.wg.u32 r5, [r0], 1

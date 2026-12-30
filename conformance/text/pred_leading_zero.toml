@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "text.pred.leading_zero"
+title  = "A predicate with two digits (@p01) is refused"
+spec   = ["text-lexical"]
+since  = "0.1"
+
+# derivation:
+#   `text-lexical`: exactly one digit after "p"; "p01" is E202.
+
+[expect]
+kind  = "refused"
+stage = "assemble"
+code  = "E202"

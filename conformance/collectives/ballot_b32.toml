@@ -1,0 +1,35 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "collectives.ballot.b32"
+title  = "Ballot bit i is lane i, over the participants, at SG widths 8 and 32"
+spec   = ["tangled-C4", "text-lexical", "ver-capabilities"]
+since  = "0.1"
+
+# derivation:
+#   64 threads, so 8 SGs of 8 or 2 SGs of 32; every SG gives the same ballot.
+#   lane >= 24: width 32 -> bits 24-31 = 0xff000000; width 8 -> 0.
+#   odd lanes: width 32 -> 0xaaaaaaaa; width 8 -> 0xaa.
+#   !(lane < 2): width 32 -> 0xfffffffc; width 8 -> 0xfc.
+
+[launch]
+grid  = [1, 1, 1]
+block = [64, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 192
+init  = "zero"
+
+[params]
+sgsize = [8, 32]
+
+[expect]
+kind = "identical"
+
+[expect."sgsize=8"]
+out = ["0*64", "170*64", "252*64"]
+
+[expect."sgsize=32"]
+out = ["4278190080*64", "2863311530*64", "4294967292*64"]

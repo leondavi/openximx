@@ -1,0 +1,10 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// A version header after a kernel is refused.
+.kernel version_not_first
+    .params buffer
+    ld.arg r0, [0]
+    st.global.u32 [r0], 7
+.ximx 0.1
+.kernel second
+    st.global.u32 [r0], 1

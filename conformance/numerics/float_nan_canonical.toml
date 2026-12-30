@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "numerics.float.nan_canonical"
+title  = "A NaN produced by arithmetic is 0x7FFFFFFF; mov and neg keep the bits"
+spec   = ["num-f32", "app-a-nan"]
+since  = "0.1"
+
+# derivation:
+#   `num-f32` item 4: every arithmetic NaN result is 0x7fffffff: 0 * inf,
+#   sqrt(-1), NaN + -1, inf - inf. mov moves bits (0x7fc00001), neg flips only
+#   the sign bit (0xffc00001).
+
+[launch]
+grid  = [1, 1, 1]
+block = [1, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 6
+init  = "zero"
+
+[expect]
+kind = "identical"
+out  = ["0x7fffffff", "0x7fffffff", "0x7fffffff", "0x7fc00001", "0xffc00001", "0x7fffffff"]

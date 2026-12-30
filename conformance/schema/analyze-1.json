@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/leondavi/openximx/conformance/schema/analyze-1.json",
+  "title": "OpenXIMX analyze report, format 1",
+  "description": "The output of `simpipe ximx analyze --json`, written by openximx::analysis::Report (src/analysis/report.rs) and read by the `static` conformance kind. Every array is in PC order.",
+  "type": "object",
+  "required": ["format", "isa", "file", "kernels"],
+  "additionalProperties": false,
+  "properties": {
+    "format": { "const": 1 },
+    "isa": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+$" },
+    "file": { "type": "string" },
+    "kernels": { "type": "array", "items": { "$ref": "#/$defs/kernel" } }
+  },
+  "$defs": {
+    "pc": { "type": "integer", "minimum": 0 },
+    "line": { "type": "integer", "minimum": 1 },
+    "kernel": {
+      "type": "object",
+      "required": ["name", "models", "regs", "local_bytes", "instrs", "uniform", "divergent_region", "branches", "findings"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string" },
+        "models": {
+          "description": "The declared .model list; empty means no declaration (any model).",
+          "type": "array",
+          "items": { "enum": ["simt", "its", "mimd", "dualflow", "simd", "sisd"] }
+        },
+        "regs": { "type": "integer", "minimum": 0, "maximum": 255 },
+        "local_bytes": { "type": "integer", "minimum": 0 },
+        "instrs": { "type": "integer", "minimum": 0 },
+        "uniform": {
+          "description": "Per PC: the values the instruction writes are the same in every lane of each dynamic instance (never true for a value that can differ).",
+          "type": "array",
+          "items": { "type": "boolean" }
+        },
+        "divergent_region": {
+          "description": "Per PC: the instruction may run with part of an SG (in the region of a divergent branch, or under a varying guard).",
+          "type": "array",
+          "items": { "type": "boolean" }
+        },
+        "branches": { "type": "array", "items": { "$ref": "#/$defs/branch" } },
+        "findings": {
+          "description": "The X3xx portability notes, CODE@LINE, or CODE@pcN when the line is unknown.",
+          "type": "array",
+          "items": { "type": "string", "pattern": "^X3[0-9]{2}@(pc)?[0-9]+$" }
+        }
+      }
+    },
+    "branch": {
+      "description": "One conditional branch (guarded bra).",
+      "type": "object",
+      "required": [
+        "pc", "line", "target", "target_pc", "reconv_pc", "reconv_label", "reconv_line", "uniform",
+        "back_edge", "loop_depth", "path_len", "contains", "spin_loop", "hints"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "pc": { "$ref": "#/$defs/pc" },
+        "line": { "oneOf": [{ "$ref": "#/$defs/line" }, { "type": "null" }] },
+        "target": { "type": ["string", "null"] },
+        "target_pc": { "$ref": "#/$defs/pc" },
+        "reconv_pc": {
+          "description": "The reconvergence point (spec R10.2); null for none.",
+          "oneOf": [{ "$ref": "#/$defs/pc" }, { "type": "null" }]
+        },
+        "reconv_label": { "type": ["string", "null"] },
+        "reconv_line": { "oneOf": [{ "$ref": "#/$defs/line" }, { "type": "null" }] },
+        "uniform": { "type": "boolean" },
+        "back_edge": { "type": "boolean" },
+        "loop_depth": { "type": "integer", "minimum": 0 },
+        "path_len": {
+          "description": "Distinct instructions reachable from the taken and the fall-through successor before the reconvergence point.",
+          "type": "array",
+          "items": { "type": "integer", "minimum": 0 },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "contains": {
+          "type": "object",
+          "required": ["barrier", "collective", "channel", "atomic"],
+          "additionalProperties": false,
+          "properties": {
+            "barrier": { "type": "boolean" },
+            "collective": { "type": "boolean" },
+            "channel": { "type": "boolean" },
+            "atomic": { "type": "boolean" }
+          }
+        },
+        "spin_loop": { "type": "boolean" },
+        "hints": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["key", "value"],
+            "additionalProperties": false,
+            "properties": { "key": { "type": "string" }, "value": { "type": "string" } }
+          }
+        }
+      }
+    }
+  }
+}

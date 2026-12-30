@@ -1,0 +1,37 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Float to integer conversions that saturate, and NaN to 0.
+.ximx 0.1
+.kernel cvt_saturate
+    .params buffer
+    ld.arg r0, [0]
+    mov.f32 r1, 3e9
+    cvt.rz.s32.f32 r10, r1
+    mov.f32 r1, -3e9
+    cvt.rz.s32.f32 r11, r1
+    mov.f32 r1, inf
+    cvt.rz.s32.f32 r12, r1
+    mov.f32 r1, -inf
+    cvt.rz.s32.f32 r13, r1
+    mov.f32 r1, nan
+    cvt.rz.s32.f32 r14, r1
+    mov.f32 r1, -1.0
+    cvt.rz.u32.f32 r15, r1
+    mov.f32 r1, 5e9
+    cvt.rz.u32.f32 r16, r1
+    mov.f32 r1, inf
+    cvt.rz.u32.f32 r17, r1
+    mov.f32 r1, -inf
+    cvt.rz.u32.f32 r18, r1
+    mov.f32 r1, nan
+    cvt.rz.u32.f32 r19, r1
+    st.global.u32 [r0+0], r10
+    st.global.u32 [r0+4], r11
+    st.global.u32 [r0+8], r12
+    st.global.u32 [r0+12], r13
+    st.global.u32 [r0+16], r14
+    st.global.u32 [r0+20], r15
+    st.global.u32 [r0+24], r16
+    st.global.u32 [r0+28], r17
+    st.global.u32 [r0+32], r18
+    st.global.u32 [r0+36], r19

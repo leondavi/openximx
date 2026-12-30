@@ -1,0 +1,29 @@
+.ximx 0.1
+// spec 11 §11.7, worked derivation 3: a collective in the body of a `break`,
+// kept in the loop by a never-taken branch to its head. Launch:
+// one WG of 32 threads, %sgsize = 32.
+// Expected (identical in SIMT, ITS and MIMD): out[l] = 1 for l < 4; 0 otherwise.
+.kernel break_body_in_loop
+.params buffer
+    ld.arg.u32 r0, [0]
+    mov.u32 r1, %lane
+    add.u32 r6, r1, 1
+    mov.u32 r2, 0               // loop counter
+    mov.u32 r3, 0
+    cmp.ne.u32 p6, r3, r3       // always false
+LOOP:
+    add.u32 r2, r2, 1
+    cmp.eq.u32 p1, r2, r6
+    @p1 bra FOUND               // lane l leaves here in iteration l
+    cmp.lt.u32 p2, r2, 4
+    @p2 bra LOOP
+    bra DONE
+FOUND:
+    sgreduce.add.u32 r3, 1
+    @p6 bra LOOP                // never taken: FOUND belongs to the loop
+DONE:
+    mov.u32 r4, %lid.x
+    shl.u32 r4, r4, 2
+    add.u32 r4, r4, r0
+    st.global.u32 [r4], r3
+    exit

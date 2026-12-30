@@ -1,0 +1,51 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "barriers.break_body_barrier"
+title  = "Lanes that arrive and leave a loop, kept in it by a never-taken branch"
+spec   = ["sync-B-4a", "sync-B-4c", "sync-B-6", "sync-B-7", "cf-R10.6a"]
+since  = "0.1"
+
+# derivation:
+#   The never-taken branch puts the arm with barrier.arrive in the loop (`cf-R10.6a`).
+#   In round i every live lane arrives with iteration count i, at two instructions of
+#   which neither can be reached from the other without a new iteration, so the arrivals
+#   are uniform (`sync-B-4c`, `sync-B-4a`) and round i has one phase (`sync-B-6`). Lanes
+#   that left are not in the expected set of later rounds. No detector may fire: the
+#   suite runs with strict checking.
+#   With q = lid mod 4, lane q leaves in round q after it has read, in each round i < q,
+#   the value i + 1 that lane i of its group of four stored before it arrived
+#   (`sync-B-7`). The sum is 0, 1, 3 and 6 for q = 0 to 3; val[lid] = q + 1.
+
+[launch]
+grid  = [1, 1, 1]
+block = [64, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 64
+init  = "zero"
+
+[[buffer]]
+name  = "val"
+type  = "u32"
+count = 64
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[impl.simpipe]
+set = { max_cycles = 2000000, sync_check = "strict" }
+
+[expect]
+kind = "identical"
+out  = [
+        0, 1, 3, 6, 0, 1, 3, 6, 0, 1, 3, 6, 0, 1, 3, 6, 0, 1, 3, 6, 0, 1, 3, 6, 0, 1, 3, 6, 0, 1, 3, 6,
+        0, 1, 3, 6, 0, 1, 3, 6, 0, 1, 3, 6, 0, 1, 3, 6, 0, 1, 3, 6, 0, 1, 3, 6, 0, 1, 3, 6, 0, 1, 3, 6,
+    ]
+val  = [
+        1, 2, 3, 4, 1, 2, 3, 4, 1, 2, 3, 4, 1, 2, 3, 4, 1, 2, 3, 4, 1, 2, 3, 4, 1, 2, 3, 4, 1, 2, 3, 4,
+        1, 2, 3, 4, 1, 2, 3, 4, 1, 2, 3, 4, 1, 2, 3, 4, 1, 2, 3, 4, 1, 2, 3, 4, 1, 2, 3, 4, 1, 2, 3, 4,
+    ]

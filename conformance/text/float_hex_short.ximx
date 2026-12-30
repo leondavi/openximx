@@ -1,0 +1,9 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The 0f form needs exactly eight hexadecimal digits.
+.ximx 0.1
+.kernel float_hex_short
+    .params buffer
+    ld.arg r0, [0]
+    mov.f32 r1, 0f7fc0001
+    st.global.u32 [r0], r1

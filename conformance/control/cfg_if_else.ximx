@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Worked CFG 1 (spec 10, figure F5): an if/else. Both arms reach JOIN.
+.ximx 0.1
+.kernel cfg_if_else
+    .params buffer
+    ld.arg r0, [0]
+    mov r1, %lane
+    cmp.lt.u32 p0, r1, 16
+    @p0 bra THEN
+    add r2, r1, 1
+    bra JOIN
+THEN:
+    add r2, r1, 2
+JOIN:
+    shl r3, r1, 2
+    add r3, r3, r0
+    st.global.u32 [r3], r2

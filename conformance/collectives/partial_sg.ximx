@@ -1,0 +1,21 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// A WG of 40 threads with %sgsize = 32: SG 1 has only 8 threads.
+// Results go to out[k*40 + lid].
+.ximx 0.1
+.kernel partial_sg
+    .params buffer
+    ld.arg r0, [0]
+    mov r1, %lane
+    sgreduce.add.u32 r2, r1
+    cmp.ge.u32 p0, r1, 0
+    sgvote.ballot.b32 r3, p0
+    sgshuffle.down.b32 r5, r1, 1
+    mov r6, %sgsize
+    mov r9, %lid.x
+    shl r9, r9, 2
+    add r9, r9, r0
+    st.global.u32 [r9], r2
+    st.global.u32 [r9+160], r3
+    st.global.u32 [r9+320], r5
+    st.global.u32 [r9+480], r6

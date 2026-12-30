@@ -1,0 +1,20 @@
+.ximx 0.1
+// spec 1 §1.6: a first kernel. out[i] = a[i] * s + b[i] for every thread i of the grid.
+// Launch: any grid; buffers a, b, out of at least (grid size) f32 elements; scalar s.
+// Expected: identical in SIMT, ITS and MIMD.
+.kernel saxpy
+.params buffer, buffer, buffer, float
+    ld.arg.u32 r0, [0]              // a
+    ld.arg.u32 r1, [1]              // b
+    ld.arg.u32 r2, [2]              // out
+    ld.arg.f32 r3, [3]              // s
+    mov.u32 r4, %gid.x
+    shl.u32 r4, r4, 2               // byte offset of element i
+    add.u32 r5, r0, r4
+    ld.global.f32 r6, [r5]          // a[i]
+    add.u32 r5, r1, r4
+    ld.global.f32 r7, [r5]          // b[i]
+    fma.f32 r8, r6, r3, r7          // a[i] * s + b[i], one rounding
+    add.u32 r5, r2, r4
+    st.global.f32 [r5], r8
+    exit

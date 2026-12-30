@@ -1,0 +1,28 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "collectives.instance.while_layout"
+title  = "Collective after a while loop with a varying trip count"
+spec   = ["tangled-C1", "tangled-C5", "cf-R10.2"]
+since  = "0.1"
+
+# derivation:
+#   The loop's only exit is "@p0 bra AFTER". No loop encloses the reduction at
+#   AFTER, so it is one instance of 32 lanes (`tangled-C1`): 496.
+
+[launch]
+grid  = [1, 1, 1]
+block = [32, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 32
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[expect]
+kind = "identical"
+out  = ["496*32"]

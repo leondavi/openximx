@@ -1,0 +1,31 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "barriers.t09.arrive_then_wait_between"
+title  = "barrier.arrive then barrier.wait of one id is erroneous across another barrier"
+spec   = ["sync-B-5", "app-a-bar-rearrive"]
+since  = "0.1"
+
+# derivation:
+#   B-5: barrier.arrive id followed by barrier.wait id in one thread is
+#   erroneous whether or not the phase completed in between. Barrier 2 proves
+#   that it has completed here: every thread arrived at 1 before it arrived
+#   at 2. The verdict must not depend on that.
+
+[launch]
+grid  = [1, 1, 1]
+block = [64, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 64
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[expect]
+kind  = "refused"
+stage = "run"
+code  = "E904"

@@ -1,0 +1,49 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "memory.l35.placement_wg_scope"
+title  = "Placement does not change the allowed outcomes of a scope race"
+spec   = ["mm-logical", "mm-no-mode", "mm-race", "mm-default-scope"]
+since  = "0.1"
+tags   = ["nightly"]
+
+# derivation:
+#   As memory.l04: a scope race, every outcome allowed. `mm-logical`: no scope names a
+#   CU, so co-locating the two WGs must not shrink or grow the allowed set; only
+#   the observed outcomes may change.
+
+[launch]
+grid  = [2, 1, 1]
+block = [512, 1, 1]
+
+[[buffer]]
+name  = "data"
+type  = "u32"
+count = 65536
+init  = "zero"
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 256
+init  = "zero"
+
+[[scalar]]
+name  = "step"
+value = 0
+
+[params]
+sgsize = 32
+
+[sweep]
+"scalar.step" = [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40]
+
+[impl.simpipe.sweep]
+memory_model = ["coherent", "relaxed"]
+num_sms      = [1, 2]
+
+[expect]
+kind      = "allowed"
+outcome   = ["out[5]", "out[6]"]
+instances = { count = 16, stride = { out = 16 } }
+allowed   = [[0, 0], [0, 1], [1, 0], [1, 1]]

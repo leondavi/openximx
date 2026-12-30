@@ -1,0 +1,32 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "barriers.continue_barrier_count"
+title  = "A barrier after a continue that only some lanes take is a non-uniform arrival"
+spec   = ["sync-B-4b", "sync-B-4c", "app-a-bar-nonuniform"]
+since  = "0.1"
+
+# derivation:
+#   Lanes 4-31 arrive at the barrier with iteration count 0, lanes 0-3 in the same
+#   phase with count 1: not uniform (`sync-B-4c`), so `sync-B-4b` applies and the outcome
+#   is not specified. With the default checking ("count", `sync-check-settings`) the
+#   launch must not crash or hang the host.
+
+[launch]
+grid  = [1, 1, 1]
+block = [32, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 32
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[impl.simpipe]
+set = { sync_check = "count" }
+
+[expect]
+kind   = "ub"

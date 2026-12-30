@@ -1,0 +1,37 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "collectives.loop.partial_leaver_waits"
+title  = "A lane that left a loop waits for lanes that can still follow it"
+spec   = ["tangled-C1", "tangled-C6", "cf-R10.7", "tangled-C0"]
+since  = "0.1"
+
+# derivation:
+#   The SG holds lanes 0, 1 and 2 (a partial SG). Two loops, one after the other,
+#   with heads A and TAIL.
+#   Each execution of a reduction counts its participants; r6 = r6*10 + count is stored
+#   after each. 
+#   A, count 0: 3 lanes. i = 1: bit 1 of the lane is set for lane 2 only, which
+#   leaves to TAIL (count 0 there). Lanes 0 and 1 go round.
+#   Lane 2 waits at TAIL: no loop encloses both A and TAIL, and TAIL is reachable
+#   from A, so lanes 0 and 1 can still join it (`tangled-C6`).
+#   A, count 1: lanes 0, 1: 2; i = 2. A, count 2: 2; i = 3: both exit.
+#   TAIL, count 0: lane 2 alone: 1; i = 2. Count 1: 1; i = 3: exit.
+#   Lanes 0, 1: 3, 2, 2 -> 322. Lane 2: 3, 1, 1 -> 311.
+
+[launch]
+grid  = [1, 1, 1]
+block = [3, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 3
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[expect]
+kind = "identical"
+out  = [322, 322, 311]

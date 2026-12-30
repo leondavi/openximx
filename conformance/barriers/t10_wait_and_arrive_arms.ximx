@@ -1,0 +1,37 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// One arm of an if/else waits at a barrier that the other arm passes with
+// barrier.arrive; then the same with the arms the other way round.
+.ximx 0.1
+.kernel t10_wait_and_arrive_arms
+    .params buffer
+    .local 256
+    ld.arg r0, [0]
+    mov r1, %lid.x
+    shl r2, r1, 2
+    add r3, r2, r0          // &out[lid]
+    xor r4, r2, 4           // the neighbour's local word
+    and r5, r1, 1
+    cmp.eq.u32 p0, r5, 0
+    add r6, r1, 1
+    st.local.u32 [r2], r6
+    @p0 bra EVEN0
+    barrier.arrive 0        // odd threads arrive and run on
+    bra JOIN0
+EVEN0:
+    barrier.wait 0          // even threads wait, then read
+    ld.local.u32 r7, [r4]
+    st.global.u32 [r3], r7
+JOIN0:
+    barrier.wait 2
+    add r6, r1, 101
+    st.local.u32 [r2], r6
+    @p0 bra EVEN1
+    barrier.wait 1          // now the odd ones wait
+    ld.local.u32 r7, [r4]
+    st.global.u32 [r3], r7
+    bra JOIN1
+EVEN1:
+    barrier.arrive 1
+JOIN1:
+    exit

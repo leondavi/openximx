@@ -1,0 +1,12 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// A barrier count that is not a multiple of %sgsize.
+.ximx 0.1
+.kernel bar3
+    .params buffer
+    ld.arg r0, [0]
+    mov r1, %lid.x
+    cmp.ge.u32 p0, r1, 3
+    @p0 exit
+    barrier.wait 0, 3
+    st.global.u32 [r0], r1

@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "ub.launch.args_mismatch"
+title  = "Arguments that do not match .params are refused at launch"
+spec   = ["prog-model-binding", "prog-model-launch-checks", "app-a-args"]
+since  = "0.1"
+
+# derivation:
+#   `prog-model-launch-checks`: the arguments must match the parameters, E506;
+#   one buffer and no scalar do not match "buffer, scalar".
+
+[launch]
+grid  = [1, 1, 1]
+block = [1, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 1
+init  = "zero"
+
+[expect]
+kind  = "refused"
+stage = "launch"
+code  = "E506"

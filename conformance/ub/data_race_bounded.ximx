@@ -1,0 +1,19 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Two threads in different WGs store different values to one word, then each
+// reads it back: a data race on plain accesses.
+.ximx 0.1
+.kernel race
+    .params buffer, buffer
+    ld.arg r0, [0]
+    ld.arg r1, [1]
+    mov r2, %lid.x
+    cmp.ne.u32 p0, r2, 0
+    @p0 exit
+    mov r3, %wgid.x
+    add r4, r3, 1
+    st.global.u32 [r0], r4
+    ld.global.u32 r5, [r0]
+    shl r6, r3, 2
+    add r6, r6, r1
+    st.global.u32 [r6], r5

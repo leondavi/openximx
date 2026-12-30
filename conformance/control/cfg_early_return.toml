@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "control.cfg.early_return"
+title  = "Worked CFG 3: an early return that does work has no reconvergence point"
+spec   = ["cf-R10.2", "cf-R10.1", "cf-E1", "cf-R10.3"]
+since  = "0.1"
+
+# derivation:
+#   Spec §10.5, worked CFG 3 (this kernel, unchanged).
+#   The target of line 14 is RET (line 19, a store), not an exit, so E1 does not
+#   apply and both edges stay. The fall-through path ends with the unguarded exit
+#   at line 17 and the taken path with the one at line 20; each goes to the
+#   virtual exit node separately. The immediate post-dominator is therefore the
+#   virtual exit node, i.e. "none" (`cf-R10.2`).
+
+[expect]
+kind   = "static"
+reconv = [{ branch_line = 14, at = "none" }]

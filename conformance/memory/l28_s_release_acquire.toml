@@ -1,0 +1,59 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "memory.l28.s_release_acquire"
+title  = "S with a release store and an acquire load: (r = 1, final x = 2) forbidden"
+spec   = ["mm-A1", "mm-A5", "mm-cause", "sync-ordering-table"]
+since  = "0.1"
+tags   = ["ci"]
+
+# derivation:
+#   If r13 = 1 the release sw the acquire, so T0's x = 2 is cause-before T1's
+#   x = 1 and A1 orders them in that coherence order: final x = 1. (1, 2) is
+#   forbidden.
+
+[launch]
+grid  = [2, 1, 1]
+block = [512, 1, 1]
+
+[[buffer]]
+name  = "data"
+type  = "u32"
+count = 65536
+init  = "zero"
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 256
+init  = "zero"
+
+[[scalar]]
+name  = "step"
+value = 0
+
+[params]
+sgsize = 32
+
+[sweep]
+"scalar.step" = [0, 4, 8, 12, 16, 20, 24, 28, 32, 36]
+
+[impl.simpipe]
+set = { num_sms = 4 }
+
+[impl.simpipe.sweep]
+memory_model = ["coherent", "relaxed"]
+config       = ["default", "xbar40"]
+
+[nightly.sweep]
+"scalar.step" = [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40]
+
+[nightly.impl.simpipe.sweep]
+config = ["default", "xbar40", "xbar40p8", "rm"]
+
+[expect]
+kind      = "allowed"
+outcome   = ["out[5]", "data[0]"]
+instances = { count = 16, stride = { out = 16, data = 256 } }
+allowed   = [[0, 1], [0, 2], [1, 1]]
+forbidden = [[1, 2]]

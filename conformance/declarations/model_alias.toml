@@ -1,0 +1,51 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "declarations.model.alias"
+title  = "The legacy .model list acts as a progress requirement"
+spec   = [
+    "prog-model-progress",
+    "prog-model-launch-checks",
+    "prog-model-model-alias",
+    "prog-effective-class",
+    "prog-launch-check",
+    "modes-configurations",
+    "app-a-progress-decl",
+    "prog-model-alias",
+]
+since  = "0.1"
+
+# derivation:
+#   `prog-model-progress` / `prog-effective-class`: .progress sg needs the concurrent or yield-based class.
+#   SIMT (and every configuration inheriting its class: SIMD, DualFlow with
+#   splitting off, `modes-configurations`) has none inside an SG: refused, E603 at launch.
+#   ITS (yield-based) and MIMD rr/gto (concurrent) run it: out = [1].
+#   Weakly parallel points (SISD, MIMD serial) lack it: refused, E603.
+#   `prog-model-model-alias`: ".model a, b" requires the class of its weakest listed mode; for
+#   "its, mimd" that is ITS's yield-based class, so the outcome is the same.
+#   `prog-model-alias` maps dualflow to yield-based, so "its, mimd, dualflow"
+#   needs yield-based too and has the same outcome.
+
+[launch]
+grid  = [1, 1, 1]
+block = [1, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 1
+init  = "zero"
+
+[expect]
+kind = "identical"
+out  = [1]
+
+[expect.simt]
+kind  = "refused"
+stage = "launch"
+code  = "E603"
+
+[expect.progress_class.weakly-parallel]
+kind  = "refused"
+stage = "launch"
+code  = "E603"

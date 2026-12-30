@@ -1,0 +1,14 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// A .hint with a key OpenXIMX 0.1 does not define.
+.ximx 0.1
+.kernel hint_unknown_key
+    .params buffer
+    .hint B1 colour=blue
+    ld.arg r0, [0]
+    mov r1, %lane
+    cmp.lt.u32 p0, r1, 4
+B1:
+    @p0 bra DONE
+    st.global.u32 [r0], r1
+DONE:

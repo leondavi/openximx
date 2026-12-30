@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "text.directive.arg_index"
+title  = "ld.arg beyond the declared parameters is refused"
+spec   = ["state-arg-index", "app-a-arg-index", "prog-model-params"]
+since  = "0.1"
+
+# derivation:
+#   `state-arg-index` / appendix A `app-a-arg-index`: with .params declared, an
+#   ld.arg index beyond it is E502.
+
+[expect]
+kind  = "refused"
+stage = "assemble"
+code  = "E502"

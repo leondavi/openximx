@@ -1,0 +1,20 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// As collectives.instance.loop_layout_before, with the block after the loop
+// laid out after it.
+.ximx 0.1
+.kernel coll_layout_b
+    .params buffer
+    ld.arg r0, [0]
+    mov r1, %lane
+    mov r2, 0
+LOOP:
+    sgreduce.add.u32 r5, r2
+    add r2, r2, 1
+    cmp.le.u32 p0, r2, r1
+    @p0 bra LOOP
+    sgreduce.add.u32 r3, r1
+    mov r4, %lid.x
+    shl r4, r4, 2
+    add r4, r4, r0
+    st.global.u32 [r4], r3

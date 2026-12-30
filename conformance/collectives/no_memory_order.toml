@@ -1,0 +1,43 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "collectives.shuffle.no_memory_order"
+title  = "An SG collective is a value exchange and orders no memory"
+spec   = ["tangled-no-order", "sync-ordering-table", "mm-race", "mm-bounded-ub"]
+since  = "0.1"
+
+# derivation:
+#   The shuffle gives lane 1 lane 0's flag, 1, deterministically (`tangled-C3`). It
+#   creates no synchronizes-with edge (`tangled-no-order`; `sync-ordering-table` lists SG collectives with no
+#   ordering), so lane 0's plain store and lane 1's plain load of x race
+#   (`mm-race`) and the load returns 0 or 1 (`mm-bounded-ub`). Allowed (flag, x): (1, 0) and
+#   (1, 1); a correct program would add a fence or a strong flag.
+
+[launch]
+grid  = [1, 1, 1]
+block = [512, 1, 1]
+
+[[buffer]]
+name  = "data"
+type  = "u32"
+count = 16384
+init  = "zero"
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 256
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[impl.simpipe.sweep]
+memory_model = ["coherent", "relaxed"]
+
+[expect]
+kind      = "allowed"
+outcome   = ["out[0]", "out[1]"]
+instances = { count = 16, stride = { out = 16 } }
+allowed   = [[1, 0], [1, 1]]
+interesting = [[1, 0]]

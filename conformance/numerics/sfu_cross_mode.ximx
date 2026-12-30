@@ -1,0 +1,21 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The SFU functions give one result per input, whatever the column.
+.ximx 0.1
+.kernel sfu_cross_mode
+    .params buffer
+    ld.arg r0, [0]
+    mov r1, %lane
+    cvt.f32.u32 r2, r1
+    mov.f32 r3, 0.37
+    mul.f32 r2, r2, r3
+    sin.f32 r10, r2
+    cos.f32 r11, r2
+    exp2.f32 r12, r2
+    log2.f32 r13, r2
+    shl r4, r1, 4
+    add r4, r4, r0
+    st.global.u32 [r4], r10
+    st.global.u32 [r4+4], r11
+    st.global.u32 [r4+8], r12
+    st.global.u32 [r4+12], r13

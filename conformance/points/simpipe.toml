@@ -1,0 +1,70 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# simpipe's declaration for the conformance runner (spec §17.3, R16.4, R17.5;
+# conformance/FORMAT.md §5): its capabilities, the %sgsize values it runs,
+# and every configuration it runs with the contract column each inherits.
+# simpipe's target (simpipe-core ximx::conform_target) applies a point's
+# `set` as `--set KEY=VALUE` overrides on the edu-small preset, then the
+# test's [impl.simpipe] settings. A point is listed only once its
+# configuration runs; a configuration is never passed by placeholder.
+format         = 1
+implementation = "simpipe"
+# tmac (appendix B), the 16-bit float types, and %sgsize = 64. Programs and
+# channels are not linked by simpipe's OpenXIMX lowering.
+capabilities   = ["matrix", "f16", "sg64"]
+# warp_size takes any value in 1..=64; these are the ones tests may name.
+sgsize         = [1, 2, 4, 8, 16, 32, 64]
+
+# The three contract columns (spec chapter 2).
+[[point]]
+name   = "simt"
+column = "simt"
+set    = { exec_model = "simt" }
+
+[[point]]
+name   = "its"
+column = "its"
+set    = { exec_model = "its" }
+
+[[point]]
+name   = "mimd"
+column = "mimd"
+set    = { exec_model = "mimd" }
+
+# SISD: MIMD with the serial thread policy (spec R2.5).
+# Threads of a WG run one after another between
+# synchronization points, so progress is weakly parallel (spec chapter 14):
+# `progress` tests use their [expect.progress_class.weakly-parallel] tables.
+[[point]]
+name     = "sisd"
+column   = "mimd"
+progress = "weakly-parallel"
+set      = { exec_model = "sisd" }
+
+# SIMD: SIMT with static divergence costs and a scalar unit (spec R2.5). A
+# build whose engine cannot run exec_model = "simd" reports every simd job as
+# SKIP (simpipe's target tries each point once).
+[[point]]
+name     = "simd"
+column   = "simt"
+progress = "none"
+set      = { exec_model = "simd" }
+
+# DualFlow (DESIGN.md section 6). Splitting off is SIMT; splitting by the default threshold policy inherits ITS; every lane
+# scalar inherits MIMD. Each must pass every non-progress test of its
+# column (spec R2.5, R17.5): placement never changes a correct result.
+[[point]]
+name   = "df-0"
+column = "simt"
+set    = { exec_model = "dualflow", "dualflow.policy" = "never" }
+
+[[point]]
+name   = "df-split"
+column = "its"
+set    = { exec_model = "dualflow" }
+
+[[point]]
+name   = "df-all-scalar"
+column = "mimd"
+set    = { exec_model = "dualflow", "dualflow.policy" = "always" }

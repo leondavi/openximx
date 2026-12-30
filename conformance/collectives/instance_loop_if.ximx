@@ -1,0 +1,29 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// A collective under an if inside a uniform two-iteration loop
+// (spec 11.7, derivation 1). Lanes 0-3 take part in iteration 0; every
+// lane takes part in iteration 1.
+.ximx 0.1
+.kernel loop_if_instance
+    .params buffer
+    ld.arg r0, [0]
+    mov r1, %lane
+    mov r2, 0
+    mov r9, 0
+    cmp.lt.u32 p1, r1, 4
+    sel.u32 r6, 1, 0, p1
+LOOP:
+    add r8, r6, r2
+    cmp.eq.u32 p0, r8, 0
+    @p0 bra SKIP
+    sgreduce.add.u32 r5, r1
+    mul.u32 r9, r9, 1000
+    add r9, r9, r5
+SKIP:
+    add r2, r2, 1
+    cmp.lt.u32 p3, r2, 2
+    @p3 bra LOOP
+    mov r4, %lid.x
+    shl r4, r4, 2
+    add r4, r4, r0
+    st.global.u32 [r4], r9

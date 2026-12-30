@@ -1,0 +1,36 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "barriers.wg_collective.contributors"
+title  = "The contributing set of a WG collective is its guard-true threads"
+spec   = ["sync-wg-collective-set", "tangled-wg", "sync-wg-collective-uniform"]
+since  = "0.1"
+
+# derivation:
+#   Every thread reaches the one wgreduce instruction (`sync-wg-collective-uniform`);
+#   the contributors are the even threads (`sync-wg-collective-set`):
+#   0 + 2 + ... + 62 = 992. Guard-false threads receive nothing and keep 7.
+
+[launch]
+grid  = [1, 1, 1]
+block = [64, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 64
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[expect]
+kind = "identical"
+out  = [
+        992, 7, 992, 7, 992, 7, 992, 7, 992, 7, 992, 7,
+        992, 7, 992, 7, 992, 7, 992, 7, 992, 7, 992, 7,
+        992, 7, 992, 7, 992, 7, 992, 7, 992, 7, 992, 7,
+        992, 7, 992, 7, 992, 7, 992, 7, 992, 7, 992, 7,
+        992, 7, 992, 7, 992, 7, 992, 7, 992, 7, 992, 7,
+        992, 7, 992, 7,
+    ]

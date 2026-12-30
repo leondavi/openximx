@@ -1,0 +1,10 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// .local given twice is refused.
+.ximx 0.1
+.kernel local_twice
+    .params buffer
+    .local 64
+    .local 128
+    ld.arg r0, [0]
+    st.global.u32 [r0], 1

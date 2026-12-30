@@ -1,0 +1,29 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// R10.2a: a loop whose only way out is a guarded exit (E2 drops its edge to
+// the virtual exit, so no node of the loop reaches it). Each lane stores its
+// running sum, then runs four iterations; in each, even and odd lanes take the
+// two sides of `@p1 bra A`, which rejoin at J every iteration.
+.ximx 0.1
+.kernel exit_only_loop
+    .params buffer
+    ld.arg r0, [0]
+    mov r1, %lane
+    shl r5, r1, 2
+    add r5, r5, r0
+    mov r2, 0
+    mov r4, 0
+L:
+    st.global.u32 [r5], r4
+    cmp.ge.u32 p0, r2, 4
+    @p0 exit
+    and r3, r1, 1
+    cmp.eq.u32 p1, r3, 0
+    @p1 bra A
+    add r4, r4, 1
+    bra J
+A:
+    add r4, r4, 2
+J:
+    add r2, r2, 1
+    bra L

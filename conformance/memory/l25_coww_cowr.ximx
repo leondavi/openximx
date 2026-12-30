@@ -1,0 +1,40 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// CoWW / CoWR in one thread, 16 instances. Lane 0 of SG j
+// writes x = 1 inside a 32-lane scatter (lanes 1-31 write filler lines 4 KiB
+// apart), then writes x = 2 alone, reads x at once (r13) and after a delay of
+// j*step iterations (r14). Outcome (r13, r14, final x) at out[16*j + 1], +2
+// and data[256*j].
+.ximx 0.1
+.kernel l25_coww_cowr
+    .params buffer, buffer, scalar
+    ld.arg r0, [0]
+    ld.arg r1, [1]
+    ld.arg r3, [2]
+    mov r4, %lid.x
+    and r5, r4, 31
+    shr r6, r4, 5
+    shl r8, r6, 10
+    add r8, r8, r0
+    shl r10, r5, 12
+    add r10, r10, r0
+    shl r11, r6, 7
+    add r10, r10, r11
+    add r10, r10, 65536
+    cmp.eq.u32 p1, r5, 0
+    @p1 mov r10, r8
+    st.global.u32 [r10], 1
+    @!p1 exit
+    st.global.u32 [r8], 2
+    ld.global.u32 r13, [r8]
+    mul.u32 r12, r6, r3
+    mov r20, 0
+DL:
+    add r20, r20, 1
+    cmp.lt.u32 p2, r20, r12
+    @p2 bra DL
+    ld.global.u32 r14, [r8]
+    shl r9, r6, 6
+    add r9, r9, r1
+    st.global.u32 [r9+4], r13
+    st.global.u32 [r9+8], r14

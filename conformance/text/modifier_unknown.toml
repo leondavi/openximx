@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "text.decode.modifier_unknown"
+title  = "An unknown modifier is refused"
+spec   = ["text-decode-order"]
+since  = "0.1"
+
+# derivation:
+#   Decode step 4 (`text-decode-order`): ".sat" is in no modifier group of add, an E3xx
+#   error.
+#   Code E302 (spec 17.5, R17.7).
+
+[expect]
+kind  = "refused"
+stage = "assemble"
+code  = "E302"

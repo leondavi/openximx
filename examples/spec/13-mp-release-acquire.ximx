@@ -1,0 +1,21 @@
+.ximx 0.1
+// spec 13 §13.10.1, litmus MP with release and acquire (rules mm-sw-release-acquire, A5).
+// Launch two WGs; buf[0] = x, buf[1] = y, buf[2] = r0, buf[3] = r1, all zero initially.
+// Expected: (buf[2], buf[3]) is (0, 0), (0, 42) or (1, 42); (1, 0) is forbidden in every column.
+.kernel mp_release_acquire
+.params buffer
+    ld.arg.u32 r0, [0]
+    mov.u32 r1, %wgid.x
+    mov.u32 r2, %lid.x
+    cmp.ne.u32 p0, r2, 0
+    @p0 exit
+    cmp.eq.u32 p1, r1, 0
+    @!p1 bra CONSUMER
+    st.global.u32 [r0], 42
+    st.global.release.dev.u32 [r0+4], 1
+    exit
+CONSUMER:
+    ld.global.acquire.dev.u32 r3, [r0+4]
+    ld.global.u32 r4, [r0]
+    st.global.u32 [r0+8], r3
+    st.global.u32 [r0+12], r4

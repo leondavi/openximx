@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "barriers.wg_collective.wgbcast_noncontributor"
+title  = "wgbcast from a thread that did not contribute is erroneous"
+spec   = ["sync-wg-collective-set", "app-a-wgbcast"]
+since  = "0.1"
+
+# derivation:
+#   Thread 1 is guard-false, so it does not contribute; broadcasting from it is
+#   erroneous at run time (`sync-wg-collective-set`): E908 (spec 17.5).
+
+[launch]
+grid  = [1, 1, 1]
+block = [64, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 1
+init  = "zero"
+
+[expect]
+kind  = "refused"
+stage = "run"
+code  = "E908"

@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// T06: two arrivals in one phase give different counts. SGs 0 and 1 wait
+// with count 96, SG 2 with count 64; no single SG can complete a phase alone.
+.ximx 0.1
+.kernel t06_count_mismatch
+    .params buffer
+    ld.arg r0, [0]
+    mov r2, %lid.x
+    shr r1, r2, 5
+    cmp.eq.u32 p0, r1, 2
+    @p0 bra OTHER
+    barrier.wait 1, 96
+    bra DONE
+OTHER:
+    barrier.wait 1, 64
+DONE:
+    st.global.u32 [r0], 1

@@ -1,0 +1,9 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// A cooperative launch whose grid cannot all be resident at once.
+.ximx 0.1
+.kernel t13_cooperative_too_large
+    .params buffer
+    ld.arg r0, [0]
+    grid.sync
+    st.global.u32 [r0], 1

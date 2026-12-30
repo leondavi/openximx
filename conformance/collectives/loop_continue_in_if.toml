@@ -1,0 +1,32 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "collectives.loop.continue_in_if"
+title  = "A continue inside an if does not split the lanes that go on"
+spec   = ["tangled-C1", "tangled-C6", "cf-R10.7", "cf-R10.2"]
+since  = "0.1"
+
+# derivation:
+#   One loop with head LOOP.
+#   Each execution of the reduction counts its participants, and r4 = r4*100 + count.
+#   Count 0: lanes 0-7 take the feedback edge "@p2 bra LOOP"; lanes 8-31 run the
+#   reduction: 24. Count 1: lanes 0-7 fall through, lanes 8-31 branch to SKIP; all
+#   have count 1: 32.
+#   Lanes 0-7: 32. Lanes 8-31: 24, 32 -> 2432.
+
+[launch]
+grid  = [1, 1, 1]
+block = [32, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 32
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[expect]
+kind = "identical"
+out  = ["32*8", "2432*24"]

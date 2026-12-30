@@ -1,0 +1,41 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "collectives.guard_false_participants"
+title  = "Guard-false threads do not participate and keep their destination"
+spec   = ["tangled-C0", "tangled-C3", "tangled-C4", "tangled-C5"]
+since  = "0.1"
+
+# derivation:
+#   Participants are the even lanes (`tangled-C0`).
+#   reduce of %lane over even lanes: 0+2+...+30 = 240; odd lanes keep 777.
+#   ballot of "true" over participants: bits of even lanes = 0x55555555; odd
+#   lanes keep 5.
+#   xor 2 from even lane l reads lane l^2, which is even and participates:
+#   l^2; odd lanes keep 9.
+
+[launch]
+grid  = [1, 1, 1]
+block = [32, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 96
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[expect]
+kind = "identical"
+out  = [
+        240, 777, 240, 777, 240, 777, 240, 777, 240, 777, 240, 777,
+        240, 777, 240, 777, 240, 777, 240, 777, 240, 777, 240, 777,
+        240, 777, 240, 777, 240, 777, 240, 777, 1431655765, 5, 1431655765, 5,
+        1431655765, 5, 1431655765, 5, 1431655765, 5, 1431655765, 5, 1431655765, 5, 1431655765, 5,
+        1431655765, 5, 1431655765, 5, 1431655765, 5, 1431655765, 5, 1431655765, 5, 1431655765, 5,
+        1431655765, 5, 1431655765, 5, 2, 9, 0, 9, 6, 9, 4, 9,
+        10, 9, 8, 9, 14, 9, 12, 9, 18, 9, 16, 9,
+        22, 9, 20, 9, 26, 9, 24, 9, 30, 9, 28, 9,
+    ]

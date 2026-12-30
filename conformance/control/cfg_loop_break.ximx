@@ -1,0 +1,19 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Worked CFG 2: a loop with a divergent break and a divergent latch.
+.ximx 0.1
+.kernel cfg_loop_break
+    .params buffer
+    ld.arg r0, [0]
+    mov r1, %lane
+    mov r2, 0
+LOOP:
+    add r2, r2, 1
+    cmp.eq.u32 p1, r2, r1
+    @p1 bra DONE
+    cmp.lt.u32 p2, r2, 10
+    @p2 bra LOOP
+DONE:
+    shl r3, r1, 2
+    add r3, r3, r0
+    st.global.u32 [r3], r2

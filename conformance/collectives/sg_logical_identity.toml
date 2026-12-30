@@ -1,0 +1,49 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "collectives.sg.logical_identity"
+title  = "%lane, %sgid and %sgsize describe the logical SG in every column"
+spec   = ["modes-logical-sg", "prog-model-sg", "app-a-sgsize", "state-sregs"]
+since  = "0.1"
+
+# derivation:
+#   A WG of 64 threads is cut into SGs of %sgsize consecutive threads
+#   (`prog-model-sg`): %lane = lid mod %sgsize, %sgid = lid div %sgsize, and
+#   %sgsize is the width, in SIMT, ITS and MIMD alike (`modes-logical-sg`).
+
+[launch]
+grid  = [1, 1, 1]
+block = [64, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 192
+init  = "zero"
+
+[params]
+sgsize = [8, 32]
+
+[expect]
+kind = "identical"
+
+[expect."sgsize=8"]
+out = [
+        0, 1, 2, 3, 4, 5, 6, 7, 0, 1, 2, 3,
+        4, 5, 6, 7, 0, 1, 2, 3, 4, 5, 6, 7,
+        0, 1, 2, 3, 4, 5, 6, 7, 0, 1, 2, 3,
+        4, 5, 6, 7, 0, 1, 2, 3, 4, 5, 6, 7,
+        0, 1, 2, 3, 4, 5, 6, 7, 0, 1, 2, 3,
+        4, 5, 6, 7, "0*8", "1*8", "2*8", "3*8", "4*8", "5*8", "6*8", "7*8",
+        "8*64",
+    ]
+
+[expect."sgsize=32"]
+out = [
+        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
+        12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+        24, 25, 26, 27, 28, 29, 30, 31, 0, 1, 2, 3,
+        4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
+        16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27,
+        28, 29, 30, 31, "0*32", "1*32", "32*64",
+    ]

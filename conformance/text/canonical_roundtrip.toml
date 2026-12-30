@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "text.canonical.roundtrip"
+title  = "Emitting the canonical text form and assembling it gives the same module"
+spec   = ["text-roundtrip", "text-canonical", "text-decode-order", "text-canonical-mnemonic"]
+since  = "0.1"
+
+# derivation:
+#   `text-roundtrip`: assemble(emit(m)) = m for every module, and emit(assemble(t)) is the
+#   canonical form of t. `text-canonical`: the emitter prints primary spellings (ld.arg,
+#   cmp, sel), explicit types, labels as written, decimal integers, the
+#   shortest round-trip decimal for finite floats (-0.0 and 0.0015 keep their
+#   bits) and 0f7fc00001 for the NaN. Proposed static assertion (README):
+#   roundtrip = "identity" means assemble(emit(assemble(t))) == assemble(t),
+#   bit for bit, hints and labels included.
+
+[expect]
+kind      = "static"
+roundtrip = "identity"

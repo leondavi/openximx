@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "text.float.hex_short"
+title  = "A 0f literal with seven hex digits is refused"
+spec   = ["text-lexical"]
+since  = "0.1"
+
+# derivation:
+#   `text-lexical`: 0fXXXXXXXX with exactly 8 hex digits; seven is not that form.
+#   Code E204 (spec 17.5, R17.7).
+
+[expect]
+kind  = "refused"
+stage = "assemble"
+code  = "E204"

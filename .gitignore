@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: David Leon
+
+/target/
+.DS_Store
+__pycache__/
+*.pyc

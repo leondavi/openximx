@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "numerics.cvt.narrow_overflow"
+title  = "A narrowing cvt that overflows gives infinity, or the largest finite value toward zero"
+spec   = ["num-cvt-classes", "num-f16", "app-a-cvt-narrow-ovf"]
+since  = "0.1"
+
+# derivation:
+#   `num-cvt-classes`, appendix A `app-a-cvt-narrow-ovf`: 1e6 exceeds f16
+#   (max 65504). rn gives +inf (0x7c00); rz gives the largest finite 65504
+#   (0x7bff), and -1e6 under rz gives -65504 (0xfbff). 1.5 is exact: 0x3e00. The
+#   16-bit result is in bits [15:0] with [31:16] zero (`num-f16`, `num-immediates`).
+
+[launch]
+grid  = [1, 1, 1]
+block = [1, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 4
+init  = "zero"
+
+[expect]
+kind = "identical"
+out  = ["0x7c00", "0x7bff", "0xfbff", "0x3e00"]

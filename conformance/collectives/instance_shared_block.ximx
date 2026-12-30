@@ -1,0 +1,27 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// A block reached from both arms of a divergent branch before that branch's
+// reconvergence point.
+.ximx 0.1
+.kernel merge_arms
+    .params buffer
+    ld.arg r0, [0]
+    mov r1, %lane
+    mov r3, 0
+    and r2, r1, 1
+    cmp.eq.u32 p0, r2, 1
+    @p0 bra B
+    cmp.lt.u32 p1, r1, 8
+    @p1 bra X
+    bra JOIN
+B:
+    cmp.lt.u32 p2, r1, 16
+    @p2 bra X
+    bra JOIN
+X:
+    sgreduce.add.u32 r3, 1
+JOIN:
+    mov r4, %lid.x
+    shl r4, r4, 2
+    add r4, r4, r0
+    st.global.u32 [r4], r3

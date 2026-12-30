@@ -1,0 +1,34 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "barriers.collective_against_barrier"
+title  = "Lanes at a collective and lanes at a barrier that wait for each other are a deadlock"
+spec   = ["sync-B-8", "tangled-C6", "sync-deadlock-report", "app-a-deadlock"]
+since  = "0.1"
+
+# derivation:
+#   Count 0: all lanes run the reduction. Lanes 0-3 take "@p1 bra LOOP" and wait at
+#   the reduction at count 1. Lanes 4-31 wait at the barrier at count 0: their count
+#   is lower, so they can still join that instance, and waiting does not change it
+#   (`tangled-C6`). The barrier, without a count, waits for lanes 0-3 (`sync-B-6`).
+#   Every live thread waits and nothing can complete: a deadlock (`sync-B-8`), whose
+#   report names lanes 4-31 at line 19 (`sync-deadlock-report`).
+
+[launch]
+grid  = [1, 1, 1]
+block = [32, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 32
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[expect]
+kind     = "progress"
+progress = "no-progress"
+at_line  = 19
+code     = "E905"

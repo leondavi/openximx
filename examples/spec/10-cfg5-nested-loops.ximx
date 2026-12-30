@@ -1,0 +1,23 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Worked CFG 5: nested loops; the inner trip count depends on the lane.
+.ximx 0.1
+.kernel cfg_nested_loops
+    .params buffer
+    ld.arg r0, [0]
+    mov r1, %lane
+    mov r2, 0
+    mov r4, 0
+OUTER:
+    mov r3, 0
+INNER:
+    add r3, r3, 1
+    add r4, r4, 1
+    cmp.lt.u32 p1, r3, r1
+    @p1 bra INNER
+    add r2, r2, 1
+    cmp.lt.u32 p2, r2, 3
+    @p2 bra OUTER
+    shl r5, r1, 2
+    add r5, r5, r0
+    st.global.u32 [r5], r4

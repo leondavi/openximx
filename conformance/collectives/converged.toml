@@ -1,0 +1,56 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "collectives.converged"
+title  = "Converged SG collectives: shuffle modes, reductions, scans, ballot"
+spec   = [
+    "tangled-C3",
+    "tangled-C4",
+    "tangled-C5",
+    "tangled-C1",
+    "modes-identical",
+    "modes-invariants",
+    "tangled-C2",
+    "modes-columns",
+]
+since  = "0.1"
+
+# derivation:
+#   One instance of all 32 lanes; source lanes by the pseudocode of
+#   `tangled-C3`.
+#   idx with b = 31 - lane: 31 - lane.  up 1: lane-1, lane 0 its own 0.
+#   down 1: lane+1, lane 31 its own 31.  xor 3: lane ^ 3.
+#   reduce add: 496.  reduce min.s32 of lane-16: -16.  reduce max.u32: 31.
+#   inclusive scan add: l(l+1)/2.  ballot of odd lanes: 0xaaaaaaaa.
+
+[launch]
+grid  = [1, 1, 1]
+block = [32, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 288
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[expect]
+kind = "identical"
+out  = [
+        31, 30, 29, 28, 27, 26, 25, 24, 23, 22, 21, 20,
+        19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8,
+        7, 6, 5, 4, 3, 2, 1, "0*3", 1, 2, 3, 4,
+        5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
+        17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
+        29, 30, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
+        11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22,
+        23, 24, 25, 26, 27, 28, 29, 30, 31, 31, 3, 2,
+        1, 0, 7, 6, 5, 4, 11, 10, 9, 8, 15, 14,
+        13, 12, 19, 18, 17, 16, 23, 22, 21, 20, 27, 26,
+        25, 24, 31, 30, 29, 28, "496*32", "4294967280*32", "31*32", 0, 1, 3,
+        6, 10, 15, 21, 28, 36, 45, 55, 66, 78, 91, 105,
+        120, 136, 153, 171, 190, 210, 231, 253, 276, 300, 325, 351,
+        378, 406, 435, 465, 496, "2863311530*32",
+    ]

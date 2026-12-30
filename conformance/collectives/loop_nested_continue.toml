@@ -1,0 +1,32 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "collectives.loop.nested_continue"
+title  = "A continue in an inner loop"
+spec   = ["tangled-C1", "tangled-C6", "cf-R10.7", "cf-R10.6"]
+since  = "0.1"
+
+# derivation:
+#   Two nested loops with heads OUTER and INNER.
+#   Each execution of the reduction counts its participants, and r4 = r4*100 + count.
+#   In each outer iteration the inner count starts at 0 (`cf-R10.7`). Inner count 0
+#   (j = 1): lanes 0-3 go on to count 1, lanes 4-31 run the reduction: 28. Inner
+#   count 1 (j = 2): all lanes: 32. The two outer iterations are alike.
+#   Lanes 0-3: 32, 32 -> 3232. Lanes 4-31: 28, 32, 28, 32 -> 28322832.
+
+[launch]
+grid  = [1, 1, 1]
+block = [32, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 32
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[expect]
+kind = "identical"
+out  = ["3232*4", "28322832*28"]

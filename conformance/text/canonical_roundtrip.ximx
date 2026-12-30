@@ -1,0 +1,20 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Text that is not in canonical form: older spellings, literal forms, an
+// unlabelled branch target, comments and spacing. Emitting it and assembling
+// the result must give the same module.
+.ximx 0.1
+.kernel canonical_roundtrip
+    .params buffer
+    ld.param r0, [0]            // older spelling of ld.arg
+    mov.u32   r1 ,0x10          // spacing and a hex literal
+    setp.lt.u32 p0, r1, 1_000
+    selp.u32 r2, 1, 0, p0
+    mov.f32 r3, 0f7fc00001      // NaN payload
+    mov.f32 r4, -0.0
+    mov.f32 r5, 1.5e-3
+    @!p0 bra SKIP
+    add.s32 r2, r2, -7
+SKIP:
+    st.global.u32 [r0+4], r2
+    st.global.u32 [r0-0], r3

@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "barriers.b1.barrier_id_16"
+title  = "Barrier id 16 is refused"
+spec   = ["sync-B-1"]
+since  = "0.1"
+
+# derivation:
+#   B-1: ids are 0-15, fixed by the ISA; id 16 is a constant out of range, E206
+#   (spec 17.5).
+
+[expect]
+kind  = "refused"
+stage = "assemble"
+code  = "E206"

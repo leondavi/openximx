@@ -1,0 +1,12 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Two kernels in one file; the test runs the second.
+.ximx 0.1
+.kernel first
+    .params buffer
+    ld.arg r0, [0]
+    st.global.u32 [r0], 1
+.kernel second
+    .params buffer
+    ld.arg r0, [0]
+    st.global.u32 [r0], 2

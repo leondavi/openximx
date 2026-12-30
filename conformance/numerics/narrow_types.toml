@@ -1,0 +1,28 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "numerics.narrow.low_bits"
+title  = "Narrow stores write the low bits; signed narrow loads sign-extend"
+spec   = ["num-types", "num-narrow-reg", "state-spaces"]
+since  = "0.1"
+
+# derivation:
+#   `num-narrow-reg`: narrower types use the low bits; little-endian words.
+#   st.u8 of 0x1234 writes 0x34: out[0] = 0x34.
+#   st.u8 of 0x80: out[1] = 0x80; st.u16 of 0x18001: out[2] = 0x8001.
+#   ld.s8 of 0x80 = -128 = 0xffffff80; ld.u8 = 0x80;
+#   ld.s16 of 0x8001 = 0xffff8001; ld.u16 = 0x8001.
+
+[launch]
+grid  = [1, 1, 1]
+block = [1, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 7
+init  = "zero"
+
+[expect]
+kind = "identical"
+out  = ["0x34", "0x80", "0x8001", "0xffffff80", "0x80", "0xffff8001", "0x8001"]

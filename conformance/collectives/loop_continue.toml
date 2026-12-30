@@ -1,0 +1,34 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "collectives.loop.continue"
+title  = "A continue: lanes in different iterations never share a collective"
+spec   = ["tangled-C1", "tangled-C6", "cf-R10.7", "cf-R10.6", "tangled-no-hold"]
+since  = "0.1"
+
+# derivation:
+#   One loop with head HEAD; both branches back to HEAD are feedback edges.
+#   Each execution of the reduction counts its participants, and r4 = r4*100 + count.
+#   Count 0: lanes 0-3 take the first branch, so they are at count 1; lanes 4-31
+#   reach the reduction. No lane at count 1 can join (`tangled-C6`): 28.
+#   Count 1: every lane reaches it: 32. Count 2: 32. All leave with i = 3.
+#   Lanes 0-3: 32, 32 -> 3232. Lanes 4-31: 28, 32, 32 -> 283232.
+#   A machine that lets lanes 0-3 (count 1) join lanes 4-31 (count 0) where the
+#   first branch reconverges gives 32, 32, 28 to lanes 4-31.
+
+[launch]
+grid  = [1, 1, 1]
+block = [32, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 32
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[expect]
+kind = "identical"
+out  = ["3232*4", "283232*28"]

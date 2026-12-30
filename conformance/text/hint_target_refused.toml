@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "text.hint.target_refused"
+title  = "A region hint on a label that does not name a bra is refused"
+spec   = ["text-hint-directive", "mig-hint-target", "app-a-hint-target"]
+since  = "0.1"
+
+# derivation:
+#   `text-hint-directive`: E105 if LABEL does not label a bra.
+
+[expect]
+kind  = "refused"
+stage = "assemble"
+code  = "E105"

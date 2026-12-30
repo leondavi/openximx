@@ -1,0 +1,66 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "progress.t19.lock_undeclared"
+title  = "An undeclared intra-SG lock: SIMT livelock is detected; ITS, MIMD and weakly parallel points complete"
+spec   = [
+    "prog-guarantees",
+    "prog-livelock",
+    "prog-portable",
+    "app-a-livelock",
+    "app-a-its-yield",
+    "prog-its-yield",
+]
+since  = "0.1"
+tags   = ["ci"]
+
+# derivation:
+#   Without .progress sg the kernel breaks `prog-portable`, so its outcome follows
+#   each column's progress class (`prog-guarantees`). ITS: the lock holder waits at the loop's
+#   reconvergence point while the others take memory-polling back edges, so it
+#   is eventually unblocked (yield-based): completes, counter 32. MIMD
+#   (concurrent): completes, counter 32. SIMT (none inside an SG): the spinning
+#   path need not let the holder release, so it may livelock (`prog-portable`). It may
+#   also finish: the class is the least that a column promises. Weakly parallel
+#   points (SISD, MIMD serial) run one thread of a core at a time, to its exit or a sync point
+#   (`prog-guarantees`): each thread finds the lock free, takes it at its first CAS, increments
+#   and releases it before the next thread runs, so the lock is never contended and the
+#   kernel completes, counter 32. (With several cores, contending threads sit on different
+#   cores, which run in parallel; it completes too.) The class does not promise this for
+#   every kernel; it is the outcome here because no thread waits for a later one.
+
+[launch]
+grid  = [1, 1, 1]
+block = [32, 1, 1]
+
+[[buffer]]
+name  = "lock"
+type  = "u32"
+count = 1
+init  = "zero"
+
+[[buffer]]
+name  = "counter"
+type  = "u32"
+count = 1
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[impl.simpipe]
+set = { max_cycles = 2000000 }
+
+[expect]
+kind     = "progress"
+progress = "terminates"
+lock     = [0]
+counter  = [32]
+
+[expect.simt]
+progress = "may-hang"
+
+[expect.progress_class.weakly-parallel]
+progress = "terminates"
+lock     = [0]
+counter  = [32]

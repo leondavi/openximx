@@ -1,0 +1,29 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "numerics.float.sfu_cross_mode"
+title  = "sin, cos, exp2 and log2 are a function of the input only"
+spec   = ["num-f32", "app-a-sfu-ulp", "modes-invariants"]
+since  = "0.1"
+
+# derivation:
+#   `num-f32` item 7: the result is implementation-defined within 1 ulp but
+#   MUST be a function of the input only: every column gives the same bits.
+#   No buffer is given (the bits are implementation-defined); the test checks
+#   cross-column identity only.
+
+[launch]
+grid  = [1, 1, 1]
+block = [32, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 128
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[expect]
+kind = "identical"

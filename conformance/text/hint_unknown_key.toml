@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "text.hint.unknown_key"
+title  = "An unknown hint key is dropped with warning W108"
+spec   = ["text-hint-directive", "mig-hint-target", "app-a-hint-unknown"]
+since  = "0.1"
+
+# derivation:
+#   `text-hint-directive`: any key other than region is reported with W108 and
+#   dropped; the kernel stays valid. The warning names line 7, the line of the
+#   `.hint` directive.
+
+[expect]
+kind  = "diagnostic"
+codes = ["W108"]
+lines = [7]

@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "text.int.out_of_range"
+title  = "An integer literal beyond 32 bits is E204"
+spec   = ["text-lexical", "num-immediates"]
+since  = "0.1"
+
+# derivation:
+#   `text-lexical`: out-of-range values are E204; 2^32 does not fit a 32-bit register.
+
+[expect]
+kind  = "refused"
+stage = "assemble"
+code  = "E204"

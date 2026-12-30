@@ -1,0 +1,50 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "text.legacy.spellings"
+title  = "Older spellings map to their primary instructions"
+spec   = ["text-decode-order", "text-canonical", "text-drop-modifiers"]
+since  = "0.1"
+
+# derivation:
+#   Appendix D mapping, then the primary instruction's meaning.
+#   setp -> cmp, selp -> sel: r2 = 1 for lanes 0-3, else 0.
+#   mad.lo -> mad: 2l+1.  popc -> popcount, brev -> bitrev of the lane number.
+#   shfl.bfly -> sgshuffle.xor: l^1.  vote.any.pred -> sgvote.any (.pred is a
+#   no-op modifier): any lane < 4, true: r7 = 1.  bar.sync -> barrier.wait,
+#   membar.gl -> fence.dev (.gl = .dev), bra.uni -> bra (.uni is dropped),
+#   ret -> exit. Per lane 6 words at out[6*lid].
+
+[launch]
+grid  = [1, 1, 1]
+block = [32, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 192
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[expect]
+kind = "identical"
+out  = [
+        1, 1, 0, 0, "1*3", 3, 1, 2147483648, 0, 1, 1, 5,
+        1, 1073741824, 3, 1, 1, 7, 2, 3221225472, 2, 1, 0, 9,
+        1, 536870912, 5, 1, 0, 11, 2, 2684354560, 4, 1, 0, 13,
+        2, 1610612736, 7, 1, 0, 15, 3, 3758096384, 6, 1, 0, 17,
+        1, 268435456, 9, 1, 0, 19, 2, 2415919104, 8, 1, 0, 21,
+        2, 1342177280, 11, 1, 0, 23, 3, 3489660928, 10, 1, 0, 25,
+        2, 805306368, 13, 1, 0, 27, 3, 2952790016, 12, 1, 0, 29,
+        3, 1879048192, 15, 1, 0, 31, 4, 4026531840, 14, 1, 0, 33,
+        1, 134217728, 17, 1, 0, 35, 2, 2281701376, 16, 1, 0, 37,
+        2, 1207959552, 19, 1, 0, 39, 3, 3355443200, 18, 1, 0, 41,
+        2, 671088640, 21, 1, 0, 43, 3, 2818572288, 20, 1, 0, 45,
+        3, 1744830464, 23, 1, 0, 47, 4, 3892314112, 22, 1, 0, 49,
+        2, 402653184, 25, 1, 0, 51, 3, 2550136832, 24, 1, 0, 53,
+        3, 1476395008, 27, 1, 0, 55, 4, 3623878656, 26, 1, 0, 57,
+        3, 939524096, 29, 1, 0, 59, 4, 3087007744, 28, 1, 0, 61,
+        4, 2013265920, 31, 1, 0, 63, 5, 4160749568, 30, 1,
+    ]

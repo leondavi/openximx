@@ -1,0 +1,15 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// A two-dimensional WG of 8 x 8 threads: SGs follow the linear thread id.
+.ximx 0.1
+.kernel sg_linear_id
+    .params buffer
+    ld.arg r0, [0]
+    mov r1, %lid.x
+    mov r2, %lid.y
+    mov r3, %lane
+    shl r4, r2, 3
+    add r4, r4, r1
+    shl r4, r4, 2
+    add r4, r4, r0
+    st.global.u32 [r4], r3

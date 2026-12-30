@@ -1,0 +1,20 @@
+.ximx 0.1
+// spec 8 §8.10 worked example 8 and appendix B: tmac.m8n8k8.f32.f16 at %sgsize = 32.
+// Every element of A is 1.0 and of B is 2.0 (f16), C is 0, so every element of D is
+// 8 * (1.0 * 2.0) = 16.0. Fragment counts at %sgsize 32: A 1, B 1, C and D 2 registers.
+// Launch: one WG of 32 threads, %sgsize = 32, a buffer of 64 f32. Needs capability `matrix`;
+// refused under MIMD (E603).
+// Expected: out[0..63] = 16.0 (0x41800000).
+.kernel tmac_m8n8k8
+.params buffer
+    ld.arg.u32 r0, [0]
+    mov.u32 r1, %lane
+    mov.b32 r2, 0x3C003C00          // A fragment word: two f16 1.0
+    mov.b32 r3, 0x40004000          // B fragment word: two f16 2.0
+    mov.u32 r8, 0                   // C fragment: two f32 0.0
+    mov.u32 r9, 0
+    tmac.m8n8k8.f32.f16 {r8..r9}, {r2}, {r3}, {r8..r9}
+    shl.u32 r4, r1, 3               // lane l holds D words 2l and 2l+1
+    add.u32 r4, r4, r0
+    st.global.v2.f32 [r4], {r8..r9}
+    exit

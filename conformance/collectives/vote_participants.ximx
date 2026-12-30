@@ -1,0 +1,27 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Votes range over the instance's participants: guarded votes, and a vote
+// inside a divergent branch.
+.ximx 0.1
+.kernel vote_participants
+    .params buffer
+    ld.arg r0, [0]
+    mov r1, %lane
+    cmp.ge.u32 p3, r1, 0
+    cmp.lt.u32 p0, r1, 16
+    cmp.ge.u32 p5, r1, 8
+    @p0 sgvote.any p2, p5
+    @p0 sgvote.all p3, p5
+    @!p0 bra SKIP
+    cmp.lt.u32 p6, r1, 20
+    sgvote.all p4, p6
+SKIP:
+    sel.u32 r5, 1, 0, p2
+    sel.u32 r6, 2, 0, p3
+    sel.u32 r7, 4, 0, p4
+    add r5, r5, r6
+    add r5, r5, r7
+    mov r4, %lid.x
+    shl r4, r4, 2
+    add r4, r4, r0
+    st.global.u32 [r4], r5

@@ -1,0 +1,31 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// i = 0; do { A: C; i++; } while (lane >> i); B: C; if (i >= 3) exit; if (!(lane >> i)) goto A;
+// Both branches back to A close one loop. Lane 2 goes round A alone once.
+.ximx 0.1
+.kernel loop_partial_inner_repeat
+.params buffer
+    ld.arg.u32 r0, [0]
+    mov.u32 r1, %lane
+    shl.b32 r9, r1, 2
+    add.u32 r9, r9, r0          // &out[lane]
+    mov.u32 r2, 0
+    mov.u32 r4, 0
+    mov.u32 r6, 0
+A:
+    sgreduce.add.u32 r5, 1
+    mul.u32 r6, r6, 10
+    add.u32 r6, r6, r5
+    st.global.u32 [r9], r6
+    add.u32 r2, r2, 1
+    shr.u32 r4, r1, r2
+    cmp.eq.u32 p0, r4, 0
+    @!p0 bra A
+    sgreduce.add.u32 r5, 1
+    mul.u32 r6, r6, 10
+    add.u32 r6, r6, r5
+    st.global.u32 [r9], r6
+    cmp.ge.u32 p2, r2, 3
+    @p2 exit
+    @p0 bra A
+    exit

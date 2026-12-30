@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "control.cfg.if_else"
+title  = "Worked CFG 1: if/else reconverges at the join"
+spec   = ["cf-R10.2", "cf-R10.1", "cf-R10.3"]
+since  = "0.1"
+
+# derivation:
+#   Spec §10.5, worked CFG 1 (this kernel, unchanged).
+#   Line 10 branches to THEN (line 14); the fall-through arm (lines 11-12) ends
+#   with "bra JOIN". Both arms reach JOIN and nothing else post-dominates the
+#   branch first, so the immediate post-dominator is the first instruction after
+#   the JOIN label, line 16.
+
+[expect]
+kind   = "static"
+reconv = [{ branch_line = 10, at_line = 16 }]

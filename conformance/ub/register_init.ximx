@@ -1,0 +1,11 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Reads a register before writing it.
+.ximx 0.1
+.kernel register_init
+    .params buffer
+    ld.arg r0, [0]
+    mov r1, %lid.x
+    shl r1, r1, 2
+    add r1, r1, r0
+    st.global.u32 [r1], r7

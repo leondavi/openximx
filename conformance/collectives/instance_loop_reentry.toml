@@ -1,0 +1,37 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "collectives.instance.loop_reentry"
+title  = "Inner-loop iterations count from each entry into the inner loop"
+spec   = ["tangled-C1", "cf-R10.6", "cf-R10.7", "tangled-C6"]
+since  = "0.1"
+
+# derivation:
+#   The reduction counts its instance's participants; r9 = r9*100 + count.
+#   Outer 0, inner 0: all 32 lanes (32). Outer 0, inner 1: odd lanes only (16).
+#   Outer 1, inner 0: `cf-R10.7` restarts the inner count at 0 on entry, so even and
+#   odd lanes are all in (outer 1, inner 0): one instance of 32. Odd lanes still
+#   in (outer 0, inner 1) must not merge with even lanes already in
+#   (outer 1, inner 0), although both are at the same PC.
+#   Even lanes: 32, 32 -> 3232. Odd lanes: 32, 16, 32 -> 321632.
+
+[launch]
+grid  = [1, 1, 1]
+block = [32, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 32
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[expect]
+kind = "identical"
+out  = [
+        3232, 321632, 3232, 321632, 3232, 321632, 3232, 321632, 3232, 321632, 3232, 321632,
+        3232, 321632, 3232, 321632, 3232, 321632, 3232, 321632, 3232, 321632, 3232, 321632,
+        3232, 321632, 3232, 321632, 3232, 321632, 3232, 321632,
+    ]

@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "numerics.int.shift_wide"
+title  = "Shift amounts of 32 or more give 0, or the sign fill for shr.s32"
+spec   = ["num-shift", "app-a-shift"]
+since  = "0.1"
+
+# derivation:
+#   `num-shift`: amounts are unsigned; shl and shr.u32 by >= 32 give 0;
+#   shr.s32 by >= 32 gives 0 or -1 by the sign. 1 << 32 = 0; 0x80000000 >>u 33 = 0;
+#   0x80000000 >>s 40 = 0xffffffff; 0x40000000 >>s 40 = 0; 1 << 0xffffffff = 0;
+#   0x80000000 >>s 31 = 0xffffffff.
+
+[launch]
+grid  = [1, 1, 1]
+block = [1, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 6
+init  = "zero"
+
+[expect]
+kind = "identical"
+out  = [0, 0, "0xffffffff", 0, 0, "0xffffffff"]

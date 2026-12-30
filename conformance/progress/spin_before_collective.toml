@@ -1,0 +1,46 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "progress.spin_before_collective"
+title  = "A spin that only a lane behind a shared collective can end is a livelock"
+spec   = ["prog-instance-completion", "tangled-C6", "cf-R10.7a", "prog-livelock", "prog-portable"]
+since  = "0.1"
+tags   = ["ci"]
+
+# derivation:
+#   No loop encloses SHARED, and it is reachable from the spin loop, so lanes 0-3
+#   can still join the instance at which lanes 4-31 wait (`tangled-C6`,
+#   `prog-instance-completion`): it does not complete. Only a lane behind SHARED sets
+#   the flag, so lanes 0-3 spin for ever: they poll unchanged memory while every
+#   other lane waits. That is a livelock in every column (`prog-livelock`): the launch
+#   never completes, and a report, if given, names the polling line 15. That "@p3 bra JOIN" is never taken does not matter.
+#   A machine that keeps the two sides of the first branch apart up to JOIN lets the
+#   kernel finish with counts 28 and 4, which `tangled-C1` rules out.
+
+[launch]
+grid  = [1, 1, 1]
+block = [32, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 32
+init  = "zero"
+
+[[buffer]]
+name  = "flag"
+type  = "u32"
+count = 1
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[impl.simpipe]
+set = { max_cycles = 2000000 }
+
+[expect]
+kind     = "progress"
+progress = "never-completes"
+at_line  = 15
+code     = "E906"

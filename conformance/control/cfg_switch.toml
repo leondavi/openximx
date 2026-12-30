@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "control.cfg.switch"
+title  = "Worked CFG 6: every case of a compare chain reconverges at the end"
+spec   = ["cf-R10.2", "cf-R10.3"]
+since  = "0.1"
+
+# derivation:
+#   Spec §10.5, worked CFG 6 (this kernel, unchanged).
+#   Each of the branches at lines 12, 14 and 16 leads either to its case or to
+#   the next compare; every case ends with "bra END" or falls into END. Line 28
+#   (first instruction after END) post-dominates all three and nothing between
+#   does, so all three reconverge at line 28.
+
+[expect]
+kind   = "static"
+reconv = [
+    { branch_line = 12, at_line = 28 },
+    { branch_line = 14, at_line = 28 },
+    { branch_line = 16, at_line = 28 },
+]

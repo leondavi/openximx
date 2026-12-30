@@ -1,0 +1,46 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "ub.tmac.mimd"
+title  = "tmac is a listed mode exception: refused under MIMD and SISD (E603)"
+spec   = ["modes-exceptions", "app-a-tmac-mimd", "ver-capabilities", "tangled-tmac"]
+since  = "0.1"
+requires = ["matrix"]
+
+# derivation:
+#   `modes-exceptions` and appendix A: launching a kernel that uses tmac under MIMD (or SISD)
+#   is erroneous, E603. SISD inherits column MIMD (`modes-configurations`) and the exception
+#   names it explicitly; SIMD inherits SIMT and runs tmac. In SIMT and ITS the product of two tiles of 1.0
+#   (0x3c00 in f16) over k = 16 is 16.0 in every element, so the first
+#   accumulator register of every lane holds 16.0 = 0x41800000 (appendix B
+#   fragment layout; every element is equal, so the layout does not matter).
+
+[launch]
+grid  = [1, 1, 1]
+block = [32, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 32
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[expect]
+kind = "identical"
+out  = ["0x41800000*32"]
+
+[expect.mimd]
+kind  = "refused"
+stage = "launch"
+code  = "E603"
+
+[expect.point.sisd]
+kind  = "refused"
+stage = "launch"
+code  = "E603"
+
+[expect.point.simd]
+out = ["0x41800000*32"]

@@ -1,0 +1,31 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Older spellings accepted by the .ximx front end (spec 7.4 step 2,
+// appendix D), and the no-op legacy modifiers .uni and .pred.
+.ximx 0.1
+.kernel legacy
+    .params buffer
+    ld.param r0, [0]
+    mov r1, %lane
+    setp.lt.u32 p0, r1, 4
+    selp.u32 r2, 1, 0, p0
+    mad.lo.u32 r3, r1, 2, 1
+    popc.b32 r4, r1
+    brev.b32 r5, r1
+    shfl.bfly.b32 r6, r1, 1
+    vote.any.pred p1, p0
+    selp.u32 r7, 1, 0, p1
+    bar.sync 0
+    membar.gl
+    mov r8, %lid.x
+    mul.u32 r8, r8, 24
+    add r8, r8, r0
+    st.global.u32 [r8], r2
+    st.global.u32 [r8+4], r3
+    st.global.u32 [r8+8], r4
+    st.global.u32 [r8+12], r5
+    st.global.u32 [r8+16], r6
+    st.global.u32 [r8+20], r7
+    bra.uni DONE
+DONE:
+    ret

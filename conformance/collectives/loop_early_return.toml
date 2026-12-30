@@ -1,0 +1,32 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "collectives.loop.early_return"
+title  = "An early return in a loop does not split the lanes behind the loop"
+spec   = ["tangled-C1", "tangled-C6", "cf-R10.7", "cf-R10.6"]
+since  = "0.1"
+
+# derivation:
+#   Lane l leaves the loop with i = l/8 + 1, so in iterations 0 to 3; lane 0 leaves
+#   with i = 1 and never takes "@p1 bra END". The reduction lies behind the loop: no
+#   loop encloses it and it is one instance of 32 lanes (`tangled-C1`), although END,
+#   not the reduction, post-dominates the loop's branches.
+#   Each execution of the reduction counts its participants, and r4 = r4*100 + count.
+#   Every lane: 32.
+
+[launch]
+grid  = [1, 1, 1]
+block = [32, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 32
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[expect]
+kind = "identical"
+out  = ["32*32"]

@@ -1,0 +1,32 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "collectives.tmac.partial"
+title  = "tmac without the whole SG is erroneous"
+spec   = ["tangled-tmac", "app-a-tmac-partial", "tangled-C7"]
+since  = "0.1"
+requires = ["matrix"]
+modes  = ["simt", "its"]
+
+# derivation:
+#   `tangled-tmac`: every live thread of the SG MUST be a participant of one
+#   instance; lanes 16-31 are on the other path, so it is erroneous at run time:
+#   E909 (spec 17.5). MIMD refuses the kernel at launch first (E603).
+
+[launch]
+grid  = [1, 1, 1]
+block = [32, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 1
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[expect]
+kind  = "refused"
+stage = "run"
+code  = "E909"

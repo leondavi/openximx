@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "numerics.float.subnormal_minmax"
+title  = "Subnormals are not flushed; min/max ignore a NaN operand and order -0 below +0"
+spec   = ["num-f32", "app-a-subnormal", "app-a-minmax-nan"]
+since  = "0.1"
+
+# derivation:
+#   `num-f32` item 2: 2^-126 * 0.5 = 2^-127, the subnormal 0x00400000 (exact).
+#   Item 5: min(NaN, 1) = max(1, NaN) = 1.0 (0x3f800000); min(+0, -0) = -0
+#   (0x80000000); max(-0, +0) = +0 (0); min(NaN, NaN) = canonical 0x7fffffff.
+
+[launch]
+grid  = [1, 1, 1]
+block = [1, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 6
+init  = "zero"
+
+[expect]
+kind = "identical"
+out  = ["0x00400000", "0x3f800000", "0x3f800000", "0x80000000", 0, "0x7fffffff"]

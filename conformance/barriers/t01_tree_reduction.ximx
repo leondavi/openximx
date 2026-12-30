@@ -1,0 +1,30 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// T01: a converged tree reduction in local memory with a barrier per step.
+.ximx 0.1
+.kernel t01_tree_reduction
+    .params buffer
+    .local 256
+    ld.arg r0, [0]
+    mov r1, %lid.x
+    shl r2, r1, 2
+    st.local.u32 [r2], r1
+    barrier.wait 0
+    mov r3, 32
+LOOP:
+    cmp.ge.u32 p0, r1, r3
+    @p0 bra SKIP
+    shl r4, r3, 2
+    add r4, r4, r2
+    ld.local.u32 r5, [r4]
+    ld.local.u32 r6, [r2]
+    add r6, r6, r5
+    st.local.u32 [r2], r6
+SKIP:
+    barrier.wait 0
+    shr r3, r3, 1
+    cmp.ne.u32 p1, r3, 0
+    @p1 bra LOOP
+    ld.local.u32 r7, [0]
+    add r8, r2, r0
+    st.global.u32 [r8], r7

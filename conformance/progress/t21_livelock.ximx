@@ -1,0 +1,11 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// T21: one SG polls a flag that nobody sets.
+.ximx 0.1
+.kernel t21_livelock
+    .params buffer
+    ld.arg r0, [0]
+SPIN:
+    ld.global.acquire.dev.u32 r1, [r0]
+    cmp.eq.u32 p0, r1, 0
+    @p0 bra SPIN

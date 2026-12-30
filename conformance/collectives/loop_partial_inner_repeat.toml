@@ -1,0 +1,36 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "collectives.loop.partial_inner_repeat"
+title  = "A loop with two back edges to one head, on a partial SG of three lanes"
+spec   = ["tangled-C1", "tangled-C6", "cf-R10.7", "tangled-C0"]
+since  = "0.1"
+
+# derivation:
+#   The SG holds lanes 0, 1 and 2 (a partial SG). Both branches to A are feedback
+#   edges of one loop with head A, which encloses both reductions (call them CA and
+#   CB).
+#   Each execution of a reduction counts its participants; r6 = r6*10 + count is stored
+#   after each. lane >> i is 0 for i >= 1, except lane 2 at i = 1.
+#   Count 0: CA: 3 lanes; i = 1. Lane 2 returns to A (count 1). CB: lanes 0, 1: 2;
+#   they return to A by "@p0 bra A".
+#   Count 1: CA: 3 lanes; i = 2; no lane returns. CB: 3; all return.
+#   Count 2: CA: 3; i = 3. CB: 3; then all exit.
+#   Lanes 0, 1: 3, 2, 3, 3, 3, 3 -> 323333. Lane 2: 3, 3, 3, 3, 3 -> 33333.
+
+[launch]
+grid  = [1, 1, 1]
+block = [3, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 3
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[expect]
+kind = "identical"
+out  = [323333, 323333, 33333]

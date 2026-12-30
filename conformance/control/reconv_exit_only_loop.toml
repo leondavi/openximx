@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "control.reconv.exit_only_loop"
+title  = "R10.2a: a divergent branch in a loop left only by a guarded exit rejoins every iteration"
+spec   = ["cf-R10.2a", "cf-R10.2", "cf-E2", "cf-R10.3"]
+since  = "0.1"
+
+# derivation:
+#   By E2 the guarded exit at line 19 has only its fall-through edge, and the
+#   last instruction (line 29) is an unguarded bra, so no node reaches the
+#   virtual exit X in the CFG of R10.1 and no node has a post-dominator there.
+#   R10.2a: line 19 is an exit site that cannot reach X, so G2 adds its edge to
+#   X. In G2 every path from line 22 to X runs through J (line 28) and back to
+#   the exit at line 19, while lines 23-24 and 26 can each be avoided: the
+#   reconvergence point of line 22 is line 28. Without R10.2a it would be
+#   "none", and even and odd lanes would stay apart until they exited.
+
+[expect]
+kind   = "static"
+reconv = [{ branch_line = 22, at_line = 28 }]

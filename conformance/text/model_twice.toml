@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "text.directive.model_twice"
+title  = ".model given twice is refused"
+spec   = ["text-directive-args"]
+since  = "0.1"
+
+# derivation:
+#   `text-directive-args`: .model at most once per kernel.
+#   Code E105 (spec 17.5, R17.7).
+
+[expect]
+kind  = "refused"
+stage = "assemble"
+code  = "E105"

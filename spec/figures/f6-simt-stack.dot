@@ -1,0 +1,22 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: David Leon
+// Figure F6 (spec chapter 10): the SIMT reconvergence stack over an if/else (worked CFG 1) and a loop (worked CFG 2).
+digraph F6 {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=11, nodesep=0.3,
+         label="Figure F6. SIMT reconvergence stack of one 8-lane SG (chapter 10 §10.6). Each box is the stack after the named step, top entry first.\nEntry = (next PC, reconvergence PC, active mask, lanes 7..0). The order of the two pushed paths is implementation-defined; here the taken path runs first.", labelloc=b];
+  node [shape=plaintext, fontname="Courier", fontsize=9];
+  edge [fontname="Helvetica", fontsize=9];
+  subgraph cluster_if { label="(a) worked CFG 1 with the condition %lane < 4: branch at pc 3, reconvergence point pc 7"; fontname="Helvetica"; fontsize=10;
+    a0 [label=<<table border="0" cellborder="1" cellspacing="0"><tr><td bgcolor="#eeeeee">before pc 3</td></tr><tr><td>(3, -, 11111111)</td></tr></table>>];
+    a1 [label=<<table border="0" cellborder="1" cellspacing="0"><tr><td bgcolor="#eeeeee">after pc 3 diverges</td></tr><tr><td bgcolor="#dff2df">(6, 7, 00001111)  taken</td></tr><tr><td>(4, 7, 11110000)  fall-through</td></tr><tr><td>(7, -, 11111111)  join</td></tr></table>>];
+    a2 [label=<<table border="0" cellborder="1" cellspacing="0"><tr><td bgcolor="#eeeeee">taken path reaches pc 7: pop</td></tr><tr><td bgcolor="#dff2df">(4, 7, 11110000)</td></tr><tr><td>(7, -, 11111111)</td></tr></table>>];
+    a3 [label=<<table border="0" cellborder="1" cellspacing="0"><tr><td bgcolor="#eeeeee">fall-through reaches pc 7: pop</td></tr><tr><td bgcolor="#dff2df">(7, -, 11111111)  reconverged</td></tr></table>>];
+    a0 -> a1 -> a2 -> a3;
+  }
+  subgraph cluster_loop { label="(b) worked CFG 2: back edge at pc 7, reconvergence point pc 8; lanes 0-5 leave after iteration k, lanes 6-7 continue"; fontname="Helvetica"; fontsize=10;
+    b0 [label=<<table border="0" cellborder="1" cellspacing="0"><tr><td bgcolor="#eeeeee">at pc 7, iteration k</td></tr><tr><td>(7, 8, 11111111)</td></tr><tr><td>(8, -, 11111111)  loop exit</td></tr></table>>];
+    b1 [label=<<table border="0" cellborder="1" cellspacing="0"><tr><td bgcolor="#eeeeee">pc 7 diverges</td></tr><tr><td bgcolor="#dff2df">(3, 8, 11000000)  next iteration</td></tr><tr><td>(8, -, 11111111)  lanes 0-5 wait here</td></tr></table>>];
+    b2 [label=<<table border="0" cellborder="1" cellspacing="0"><tr><td bgcolor="#eeeeee">lanes 6-7 leave: pop</td></tr><tr><td bgcolor="#dff2df">(8, -, 11111111)  reconverged</td></tr></table>>];
+    b0 -> b1 -> b2;
+  }
+}

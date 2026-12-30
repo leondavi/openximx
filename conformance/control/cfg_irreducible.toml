@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "control.cfg.irreducible"
+title  = "Worked CFG 7: an irreducible loop with two entries"
+spec   = ["cf-R10.2", "cf-R10.6", "cf-R10.7", "cf-R10.3"]
+since  = "0.1"
+
+# derivation:
+#   Spec §10.5, worked CFG 7 (this kernel, unchanged).
+#   Blocks A (lines 15-17) and B (lines 19-21) form a cycle entered at A by
+#   fall-through and at B by line 13. Line 13 reaches OUT through A alone or
+#   through B alone, so neither block post-dominates it; OUT (line 23) does.
+#   Line 17 goes to OUT or to B, and every path from B reaches OUT: line 23.
+#   Line 21 goes to A or to OUT: line 23. IPDOM needs no reducibility.
+
+[expect]
+kind   = "static"
+reconv = [
+    { branch_line = 13, at_line = 23 },
+    { branch_line = 17, at_line = 23 },
+    { branch_line = 21, at_line = 23 },
+]

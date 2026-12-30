@@ -1,0 +1,59 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "memory.l12.lb_plain"
+title  = "LB with plain accesses: (1, 1) forbidden by A3"
+spec   = ["mm-A3", "mm-bounded-ub"]
+since  = "0.1"
+tags   = ["ci"]
+
+# derivation:
+#   (1, 1) needs each read to read from the other thread's store, which is
+#   po-after the other read: a cycle in po u rf, which A3 forbids for every
+#   execution, racy or not (`mm-bounded-ub` does not lift the axioms).
+
+[launch]
+grid  = [2, 1, 1]
+block = [512, 1, 1]
+
+[[buffer]]
+name  = "data"
+type  = "u32"
+count = 65536
+init  = "zero"
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 256
+init  = "zero"
+
+[[scalar]]
+name  = "step"
+value = 0
+
+[params]
+sgsize = 32
+
+[sweep]
+"scalar.step" = [0, 4, 8, 12, 16, 20, 24, 28, 32, 36]
+
+[impl.simpipe]
+set = { num_sms = 4 }
+
+[impl.simpipe.sweep]
+memory_model = ["coherent", "relaxed"]
+config       = ["default", "xbar40"]
+
+[nightly.sweep]
+"scalar.step" = [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40]
+
+[nightly.impl.simpipe.sweep]
+config = ["default", "xbar40", "xbar40p8", "rm"]
+
+[expect]
+kind      = "allowed"
+outcome   = ["out[1]", "out[5]"]
+instances = { count = 16, stride = { out = 16 } }
+allowed   = [[0, 0], [0, 1], [1, 0]]
+forbidden = [[1, 1]]

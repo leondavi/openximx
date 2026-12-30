@@ -1,0 +1,58 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "progress.t19.lock_progress_sg"
+title  = "An intra-SG lock declared with .progress sg: refused where SGs have no independent progress, 32 elsewhere"
+spec   = [
+    "prog-model-progress",
+    "prog-model-launch-checks",
+    "prog-effective-class",
+    "prog-launch-check",
+    "prog-portable",
+    "mm-sc-drf",
+    "app-a-progress-decl",
+]
+since  = "0.1"
+tags   = ["ci"]
+
+# derivation:
+#   The 32 threads of one SG take a CAS lock in turn; acquire on the successful
+#   CAS and release on unlock make the plain counter accesses race-free (`mm-sc-drf`),
+#   so the counter ends at 32 and the lock at 0. The kernel waits for threads of
+#   its own SG, which it declares with .progress sg (`prog-portable`). ITS and MIMD
+#   provide that class and complete; SIMT and weakly parallel points refuse the
+#   launch with E603 (`prog-model-progress`, `prog-effective-class`).
+
+[launch]
+grid  = [1, 1, 1]
+block = [32, 1, 1]
+
+[[buffer]]
+name  = "lock"
+type  = "u32"
+count = 1
+init  = "zero"
+
+[[buffer]]
+name  = "counter"
+type  = "u32"
+count = 1
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[expect]
+kind    = "identical"
+lock    = [0]
+counter = [32]
+
+[expect.simt]
+kind  = "refused"
+stage = "launch"
+code  = "E603"
+
+[expect.progress_class.weakly-parallel]
+kind  = "refused"
+stage = "launch"
+code  = "E603"

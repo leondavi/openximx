@@ -1,0 +1,24 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "text.version.0_1"
+title  = "A 0.1 header is accepted"
+spec   = ["text-file", "ver-numbering", "ver-accept"]
+since  = "0.1"
+
+# derivation:
+#   `text-file`, `ver-accept`: a 0.1 implementation accepts 0.1; the kernel stores 7.
+
+[launch]
+grid  = [1, 1, 1]
+block = [1, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 1
+init  = "zero"
+
+[expect]
+kind = "identical"
+out  = [7]

@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "numerics.int.wrap"
+title  = "Integer add, sub and mul wrap modulo 2^32"
+spec   = ["num-int-wrap", "num-mulhi", "app-a-int-wrap"]
+since  = "0.1"
+
+# derivation:
+#   `num-int-wrap`, wrapping two's complement.
+#   0xffffffff + 1 = 0; 0 - 1 = 0xffffffff; 0x10000 * 0x10000 = 2^32, low word
+#   0, high word (mul.hi) 1; INT_MAX + 1 = 0x80000000 (s32 wraps too);
+#   INT_MAX * 2 = 0xfffffffe.
+
+[launch]
+grid  = [1, 1, 1]
+block = [1, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 6
+init  = "zero"
+
+[expect]
+kind = "identical"
+out  = [0, "0xffffffff", 0, 1, "0x80000000", "0xfffffffe"]

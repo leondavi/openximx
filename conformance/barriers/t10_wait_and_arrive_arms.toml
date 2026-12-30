@@ -1,0 +1,41 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "barriers.t10.wait_and_arrive_arms"
+title  = "one arm waits, the other arrives: one arrival of the SG, whichever comes first"
+spec   = ["sync-B-4a", "sync-B-5", "sync-B-6", "sync-B-7", "sync-per-thread"]
+since  = "0.1"
+
+# derivation:
+#   B-4a covers barrier.wait and barrier.arrive alike: each SG arrives at
+#   barrier 0 once its odd threads (arrive) and its even ones (wait) have. No
+#   thread arrives twice (B-5), so nothing is reported. The phase completes
+#   with all 64 threads (B-6) and orders their local stores before the waiting
+#   threads' loads (B-7): an even thread reads its neighbour's lid + 1, which
+#   is its own lid + 2. barrier.wait 2 separates the halves. At barrier 1 the
+#   odd threads wait, in the arm laid out first, and read the neighbour's
+#   lid + 101, their own lid + 100.
+
+[launch]
+grid  = [1, 1, 1]
+block = [64, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 64
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[expect]
+kind = "identical"
+out  = [
+        2, 101, 4, 103, 6, 105, 8, 107, 10, 109, 12, 111,
+        14, 113, 16, 115, 18, 117, 20, 119, 22, 121, 24, 123,
+        26, 125, 28, 127, 30, 129, 32, 131, 34, 133, 36, 135,
+        38, 137, 40, 139, 42, 141, 44, 143, 46, 145, 48, 147,
+        50, 149, 52, 151, 54, 153, 56, 155, 58, 157, 60, 159,
+        62, 161, 64, 163,
+    ]

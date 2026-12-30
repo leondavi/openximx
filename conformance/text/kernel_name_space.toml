@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "text.kernel.name_space"
+title  = "A kernel name with a space is refused"
+spec   = ["text-lexical", "text-directive-args"]
+since  = "0.1"
+
+# derivation:
+#   `text-lexical` and `text-directive-args`: ".kernel" takes exactly one identifier; "a b" is two.
+#   Code E105 (spec 17.5, R17.7).
+
+[expect]
+kind  = "refused"
+stage = "assemble"
+code  = "E105"

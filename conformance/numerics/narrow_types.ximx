@@ -1,0 +1,21 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Narrow memory types use the low bits; signed loads sign-extend.
+.ximx 0.1
+.kernel narrow_types
+    .params buffer
+    ld.arg r0, [0]
+    mov.u32 r1, 0x1234
+    st.global.u8 [r0], r1
+    mov.u32 r2, 0x80
+    st.global.u8 [r0+4], r2
+    ld.global.s8 r10, [r0+4]
+    ld.global.u8 r11, [r0+4]
+    mov.u32 r3, 0x18001
+    st.global.u16 [r0+8], r3
+    ld.global.s16 r12, [r0+8]
+    ld.global.u16 r13, [r0+8]
+    st.global.u32 [r0+12], r10
+    st.global.u32 [r0+16], r11
+    st.global.u32 [r0+20], r12
+    st.global.u32 [r0+24], r13

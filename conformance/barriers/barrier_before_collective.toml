@@ -1,0 +1,36 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "barriers.barrier_before_collective"
+title  = "Lanes at a barrier can still join a collective: a deadlock, not two instances"
+spec   = ["sync-B-8", "tangled-once", "tangled-C6", "sync-deadlock-report", "app-a-deadlock"]
+since  = "0.1"
+
+# derivation:
+#   No loop encloses SUM, so its reduction has one instance per SG (`tangled-C1`), and
+#   it executes once (`tangled-once`). Lanes 4-31 wait there. SUM can be reached from
+#   the barrier, so lanes 0-3 can still join; that they wait does not change it
+#   (`tangled-C6`). The barrier has no count and needs lanes 4-31 (`sync-B-6`). Every live thread waits
+#   and nothing can complete: a deadlock (`sync-B-8`), whose report names lanes 0-3 at
+#   line 13 (`sync-deadlock-report`).
+#   A machine that finishes with 28 and 4 has executed one instance twice; one that
+#   finishes with 32 has completed the barrier without lanes 4-31.
+
+[launch]
+grid  = [1, 1, 1]
+block = [32, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 32
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[expect]
+kind     = "progress"
+progress = "no-progress"
+at_line  = 13
+code     = "E905"

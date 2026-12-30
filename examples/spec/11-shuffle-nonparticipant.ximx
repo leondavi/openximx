@@ -1,0 +1,17 @@
+.ximx 0.1
+// spec 11 §11.4 (rule C3): a shuffle whose source does not participate returns
+// the caller's own value. Odd lanes are guard-false. Launch: one WG of 32, %sgsize = 32.
+// Expected: out[l] = 1000 + l for odd l (guard-false: destination keeps 1000 + l);
+// for even l, the source l + 1 is odd and does not participate, so out[l] = l.
+.kernel shuffle_nonparticipant
+.params buffer
+    ld.arg.u32 r0, [0]
+    mov.u32 r1, %lane
+    add.u32 r3, r1, 1000
+    and.u32 r2, r1, 1
+    cmp.eq.u32 p0, r2, 0
+    @p0 sgshuffle.xor.b32 r3, r1, 1
+    shl.u32 r4, r1, 2
+    add.u32 r4, r4, r0
+    st.global.u32 [r4], r3
+    exit

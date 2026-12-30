@@ -1,0 +1,25 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "text.ident.valid"
+title  = "Kernel names follow [A-Za-z_][A-Za-z0-9_]*; labels may start with a digit"
+spec   = ["text-lexical", "text-grammar"]
+since  = "0.1"
+
+# derivation:
+#   `text-lexical` items 3-4. _L_1 adds 1 (r1 = 2), 9loop sets r1 = 3, Done_
+#   stores it: out[0] = 3.
+
+[launch]
+grid  = [1, 1, 1]
+block = [32, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 1
+init  = "zero"
+
+[expect]
+kind = "identical"
+out  = [3]

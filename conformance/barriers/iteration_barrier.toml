@@ -1,0 +1,47 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "barriers.iteration_barrier"
+title  = "Uniform arrivals of lanes that reach a barrier over different iterations' branches"
+spec   = ["sync-B-4a", "sync-B-4c", "tangled-no-hold", "sync-B-6", "sync-B-7"]
+since  = "0.1"
+
+# derivation:
+#   One loop with head LOOP, which encloses BAR. Every lane goes round once (lanes
+#   0-3 by NEXT, the others by JOIN) and waits at BAR with iteration count 1. All
+#   arrivals are at one instruction with equal counts: uniform (`sync-B-4c`), so
+#   there is one phase of 32 threads (`sync-B-4a`, `sync-B-6`). Each lane's store comes
+#   before its arrival, so it is visible behind the barrier (`sync-B-7`):
+#   seen[l] = (l ^ 16) + 1, that is 17 to 32 for lanes 0-15 and 1 to 16 for 16-31.
+#   A SIMT stack that holds lanes 4-31 at JOIN while lanes 0-3 wait at BAR, and
+#   counts the SG without them, gives lanes 0-3 a stale 0.
+
+[launch]
+grid  = [1, 1, 1]
+block = [32, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 32
+init  = "zero"
+
+[[buffer]]
+name  = "seen"
+type  = "u32"
+count = 32
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[expect]
+kind = "identical"
+out  = [
+        1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
+        17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32,
+    ]
+seen = [
+        17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32,
+        1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
+    ]

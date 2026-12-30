@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: David Leon
+// Figure F7 (spec chapter 11): dynamic instances of a collective under an if in a uniform loop (kernel loop_if_instance).
+digraph F7 {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=11, nodesep=0.35, ranksep=0.5,
+         label="Figure F7. Dynamic instances of the sgreduce in examples/spec/11-loop-if-instance.ximx (chapter 11 §11.7, worked derivation 1).\nRule C1(a): different iterations are different instances, even at the same PC. Green: the two instances the contract defines. Red: the merge that rule C1 forbids.", labelloc=b];
+  node [fontname="Helvetica", fontsize=10, shape=box, style=rounded];
+  subgraph cluster_it0 { label="iteration 0"; color=gray50;
+    g03_0 [label="lanes 0-3\ntake the if (r6 + 0 != 0)"];
+    g4_0  [label="lanes 4-31\nskip (r6 + 0 == 0)"];
+    I0 [shape=ellipse, style=filled, fillcolor="#dff2df", label="instance I0\nparticipants 0-3\nsum = 6"];
+    g03_0 -> I0;
+  }
+  subgraph cluster_it1 { label="iteration 1"; color=gray50;
+    all_1 [label="lanes 0-31\ntake the if (r6 + 1 != 0)"];
+    I1 [shape=ellipse, style=filled, fillcolor="#dff2df", label="instance I1\nparticipants 0-31\nsum = 496"];
+    all_1 -> I1;
+  }
+  bad [shape=ellipse, style="dashed", color=red, fontcolor=red, label="forbidden: lanes 0-3 (iteration 0)\nmerged with lanes 4-31 (iteration 1)\nsum = 496 for every lane"];
+  I0 -> all_1 [label="lanes 0-3: r9 = 6", fontsize=9];
+  g4_0 -> all_1 [label="lanes 4-31: r9 = 0", fontsize=9];
+  g4_0 -> bad [style=dashed, color=red];
+  g03_0 -> bad [style=dashed, color=red];
+  res [shape=note, label="result r9 = 1000 * (iteration-0 sum) + iteration-1 sum\nlanes 0-3: 6496;  lanes 4-31: 496"];
+  I1 -> res;
+}

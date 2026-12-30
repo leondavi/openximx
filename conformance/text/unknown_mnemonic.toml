@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "text.decode.unknown_mnemonic"
+title  = "An unknown instruction is refused"
+spec   = ["text-decode-order"]
+since  = "0.1"
+
+# derivation:
+#   Decode step 3 (`text-decode-order`): no table entry for "mvo", an E1xx error.
+#   Code E103 (spec 17.5, R17.7).
+
+[expect]
+kind  = "refused"
+stage = "assemble"
+code  = "E103"

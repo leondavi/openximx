@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "text.pred.negation_postfix"
+title  = "A trailing ! after a predicate is refused"
+spec   = ["text-grammar", "text-lexical"]
+since  = "0.1"
+
+# derivation:
+#   `text-lexical` and the grammar of 7.3 put "!" before the predicate; "p0!" is a
+#   p-operand that is not p0-p7, which is E202.
+
+[expect]
+kind  = "refused"
+stage = "assemble"
+code  = "E202"

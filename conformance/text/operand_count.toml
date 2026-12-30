@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "text.decode.operand_count"
+title  = "An instruction with too few operands is refused"
+spec   = ["text-decode-order"]
+since  = "0.1"
+
+# derivation:
+#   Decode step 5 (`text-decode-order`): the operand signature of add has three slots,
+#   an E2xx error.
+#   Code E104 (spec 17.5, R17.7).
+
+[expect]
+kind  = "refused"
+stage = "assemble"
+code  = "E104"

@@ -1,0 +1,58 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "memory.l07.mp_plain_acquire"
+title  = "MP with a plain flag store and an acquire load: a race, every outcome allowed"
+spec   = ["mm-race", "mm-bounded-ub"]
+since  = "0.1"
+tags   = ["nightly"]
+
+# derivation:
+#   The plain store of y is not a release pattern: no sw, the accesses race,
+#   every outcome allowed.
+
+[launch]
+grid  = [2, 1, 1]
+block = [512, 1, 1]
+
+[[buffer]]
+name  = "data"
+type  = "u32"
+count = 65536
+init  = "zero"
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 256
+init  = "zero"
+
+[[scalar]]
+name  = "step"
+value = 0
+
+[params]
+sgsize = 32
+
+[sweep]
+"scalar.step" = [0, 4, 8, 12, 16, 20, 24, 28, 32, 36]
+
+[impl.simpipe]
+set = { num_sms = 4 }
+
+[impl.simpipe.sweep]
+memory_model = ["coherent", "relaxed"]
+config       = ["default", "xbar40"]
+
+[nightly.sweep]
+"scalar.step" = [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40]
+
+[nightly.impl.simpipe.sweep]
+config = ["default", "xbar40", "xbar40p8", "rm"]
+
+[expect]
+kind      = "allowed"
+outcome   = ["out[5]", "out[6]"]
+instances = { count = 16, stride = { out = 16 } }
+allowed   = [[0, 0], [0, 1], [1, 0], [1, 1]]
+interesting = [[1, 0]]

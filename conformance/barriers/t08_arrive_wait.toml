@@ -1,0 +1,44 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "barriers.t08.arrive_wait"
+title  = "barrier.arrive releases data to the threads that complete barrier.wait"
+spec   = [
+    "sync-B-6",
+    "sync-B-4b",
+    "sync-B-7",
+    "mm-sw-barrier",
+    "sync-ordering-with-control",
+    "sync-ordering-table",
+]
+since  = "0.1"
+tags   = ["ci"]
+
+# derivation:
+#   The phase needs 64 arrivals: SG 0's arrive and SG 1's wait (B-6);
+#   barrier.arrive never waits. The arrive is a release and the completed wait
+#   an acquire (B-7, 12.2), so lane l of SG 1 reads l + 1 written by lane l of
+#   SG 0. out[32 + l] = l + 1; SG 0 stores nothing (out[0..31] = 0).
+#   Defined: the two instructions belong to different SGs, which B-4b
+#   explicitly excludes (the counted producer/consumer pattern).
+
+[launch]
+grid  = [1, 1, 1]
+block = [64, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 64
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[expect]
+kind = "identical"
+out  = [
+        "0*32", 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
+        12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+        24, 25, 26, 27, 28, 29, 30, 31, 32,
+    ]

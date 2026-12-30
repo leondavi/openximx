@@ -1,0 +1,9 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// A branch to a label the kernel does not define.
+.ximx 0.1
+.kernel label
+    .params buffer
+    ld.arg r0, [0]
+    bra NOWHERE
+    st.global.u32 [r0], 1

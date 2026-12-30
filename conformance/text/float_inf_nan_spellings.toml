@@ -1,0 +1,33 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "text.float.inf_nan_spellings"
+title  = "inf, infinity and nan are accepted in any case; nan is 0x7fc00000"
+spec   = ["text-lexical", "num-f32", "num-immediates"]
+since  = "0.1"
+
+# derivation:
+#   `text-lexical`: inf, infinity, nan, case-insensitive. +inf = 0x7f800000,
+#   -inf = 0xff800000 (IEEE 754 binary32). `num-immediates` item 2: nan in any
+#   case is the quiet NaN 0x7fc00000.
+
+[launch]
+grid  = [1, 1, 1]
+block = [1, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 5
+init  = "zero"
+
+[[buffer]]
+name  = "nans"
+type  = "u32"
+count = 3
+init  = "zero"
+
+[expect]
+kind    = "identical"
+out     = ["2139095040*3", "4286578688*2"]
+nans    = ["0x7fc00000*3"]

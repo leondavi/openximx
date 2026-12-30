@@ -1,0 +1,26 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Scans: participants in ascending lane order, and the identity for the first
+// participant of an exclusive scan. Results go to out[k*32 + lid].
+.ximx 0.1
+.kernel scan_identity
+    .params buffer
+    ld.arg r0, [0]
+    mov r1, %lane
+    and r2, r1, 1
+    cmp.eq.u32 p0, r2, 1
+    mov r6, 9999
+    @p0 sgscan.excl.add.u32 r6, r1
+    sgscan.excl.min.u32 r7, r1
+    sgscan.excl.max.u32 r8, r1
+    sgscan.incl.add.u32 r10, r1
+    sub.s32 r3, r1, 16
+    sgscan.excl.min.s32 r11, r3
+    mov r9, %lid.x
+    shl r9, r9, 2
+    add r9, r9, r0
+    st.global.u32 [r9], r6
+    st.global.u32 [r9+128], r7
+    st.global.u32 [r9+256], r8
+    st.global.u32 [r9+384], r10
+    st.global.u32 [r9+512], r11

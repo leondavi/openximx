@@ -1,0 +1,61 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "memory.l05.mp_atomics"
+title  = "MP with atom.exch.release / atom.add.acquire: (1, 0) forbidden"
+spec   = ["mm-A5", "mm-cause", "mm-A2", "mm-strong", "mm-weak"]
+since  = "0.1"
+tags   = ["ci"]
+
+# derivation:
+#   Release/acquire pattern on y: if r13 = 1 the consumer's acquire pattern
+#   reads the producer's release pattern's write, so the release sw the acquire
+#   (`mm-sw`) and x = 1 is cause-before the read of x; A5 makes r14 = 1. (1, 0) is
+#   forbidden; (0, 0), (0, 1), (1, 1) are allowed (when r13 = 0 the x read races
+#   with the store and returns 0 or 1, `mm-bounded-ub`).
+
+[launch]
+grid  = [2, 1, 1]
+block = [512, 1, 1]
+
+[[buffer]]
+name  = "data"
+type  = "u32"
+count = 65536
+init  = "zero"
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 256
+init  = "zero"
+
+[[scalar]]
+name  = "step"
+value = 0
+
+[params]
+sgsize = 32
+
+[sweep]
+"scalar.step" = [0, 4, 8, 12, 16, 20, 24, 28, 32, 36]
+
+[impl.simpipe]
+set = { num_sms = 4 }
+
+[impl.simpipe.sweep]
+memory_model = ["coherent", "relaxed"]
+config       = ["default", "xbar40"]
+
+[nightly.sweep]
+"scalar.step" = [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40]
+
+[nightly.impl.simpipe.sweep]
+config = ["default", "xbar40", "xbar40p8", "rm"]
+
+[expect]
+kind      = "allowed"
+outcome   = ["out[5]", "out[6]"]
+instances = { count = 16, stride = { out = 16 } }
+allowed   = [[0, 0], [0, 1], [1, 1]]
+forbidden = [[1, 0]]

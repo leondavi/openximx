@@ -1,0 +1,37 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "collectives.divergent.one_arm"
+title  = "A collective on one arm of an if combines that arm's lanes"
+spec   = [
+    "tangled-C1",
+    "tangled-C6",
+    "tangled-C5",
+    "app-a-divergent-collective",
+    "tangled-C7",
+    "tangled-C2",
+]
+since  = "0.1"
+
+# derivation:
+#   Only lanes 0-3 reach the reduction, on one side of a branch: one instance
+#   of four lanes, r3 = 0+1+2+3 = 6. Lanes 4-31 are behind it, cannot reach it and do
+#   not delay it (`tangled-C6`); they keep 1000. Converged control flow is not required
+#   (`app-a-divergent-collective`).
+
+[launch]
+grid  = [1, 1, 1]
+block = [32, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 32
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[expect]
+kind = "identical"
+out  = ["6*4", "1000*28"]

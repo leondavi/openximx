@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "text.kernel.name_glued"
+title  = ".kernel glued to its name (.kernelfoo) is refused"
+spec   = ["text-lexical", "text-directive-args"]
+since  = "0.1"
+
+# derivation:
+#   `text-lexical`: ".kernel" MUST be followed by whitespace and a valid identifier;
+#   ".kernelfoo" is not the .kernel directive (and no other directive).
+#   Directive names are whole words, so it is an unknown directive: code E101
+#   (appendix C, E101: "`.kernelfoo` is an unknown directive, not a kernel
+#   named `foo`").
+
+[expect]
+kind  = "refused"
+stage = "assemble"
+code  = "E101"

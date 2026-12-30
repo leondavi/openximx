@@ -1,0 +1,13 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// A negated predicate operand is written with "!" before the
+// predicate.
+.ximx 0.1
+.kernel neg_pre
+    .params buffer
+    ld.arg r0, [0]
+    mov r1, %lane
+    cmp.ge.u32 p0, r1, 4
+    sgvote.any p1, !p0
+    sel.u32 r2, 1, 0, p1
+    st.global.u32 [r0], r2

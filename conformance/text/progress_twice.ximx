@@ -1,0 +1,10 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// .progress given twice is refused.
+.ximx 0.1
+.kernel progress_twice
+    .params buffer
+    .progress sg
+    .progress sg
+    ld.arg r0, [0]
+    st.global.u32 [r0], 1

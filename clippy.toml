@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: David Leon
+
+# Tests may unwrap: a panic there is a test failure, not a reachable bug.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+
+# Names the documentation may use without backticks.
+doc-valid-idents = ["OpenXIMX", "DualFlow", "OpenCL", "SPIR-V", "OXIR", "IPDOM", "JUnit", "ElTantawy", ".."]

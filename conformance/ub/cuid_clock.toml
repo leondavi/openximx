@@ -1,0 +1,24 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "ub.sreg.cuid_clock"
+title  = "%cuid and %clock are readable; their values are implementation-defined"
+spec   = ["state-placement-sregs", "app-a-cuid-clock", "state-sregs"]
+since  = "0.1"
+
+# derivation:
+#   `state-placement-sregs`: values depend on placement and timing and MAY
+#   differ between columns, so they are never compared.
+
+[launch]
+grid  = [1, 1, 1]
+block = [1, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 2
+init  = "zero"
+
+[expect]
+kind = "ub"

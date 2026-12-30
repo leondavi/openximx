@@ -1,0 +1,37 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "progress.t21.livelock"
+title  = "A spin that nothing can release is a reported livelock in every column"
+spec   = ["prog-livelock", "app-a-livelock"]
+since  = "0.1"
+tags   = ["ci"]
+
+# derivation:
+#   No thread performs a value-changing write, an arrival, a completion, an exit
+#   or a dispatch, and every running thread polls unchanged state: `prog-livelock` makes it
+#   erroneous, and the launch never completes. An implementation should stop it with a
+#   livelock report, which then names the polling line 9; without one it runs into the
+#   cycle cap, never hanging the host.
+
+[launch]
+grid  = [1, 1, 1]
+block = [32, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 1
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[impl.simpipe]
+set = { max_cycles = 2000000 }
+
+[expect]
+kind     = "progress"
+progress = "never-completes"
+at_line  = 9
+code     = "E906"

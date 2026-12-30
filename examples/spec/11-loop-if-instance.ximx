@@ -1,0 +1,29 @@
+.ximx 0.1
+// spec 11 §11.7, worked derivation 1: a collective under an `if`
+// inside a uniform loop of two iterations. Lanes 0-3 take part in iteration 0,
+// every lane in iteration 1. Launch: one WG of 32 threads, %sgsize = 32.
+// Expected (identical in SIMT, ITS and MIMD): out[l] = 6496 for l < 4, 496 otherwise.
+.kernel loop_if_instance
+.params buffer
+    ld.arg.u32 r0, [0]
+    mov.u32 r1, %lane
+    mov.u32 r2, 0
+    mov.u32 r9, 0
+    cmp.lt.u32 p1, r1, 4
+    sel.u32 r6, 1, 0, p1
+LOOP:
+    add.u32 r8, r6, r2
+    cmp.eq.u32 p0, r8, 0
+    @p0 bra SKIP
+    sgreduce.add.u32 r5, r1
+    mul.u32 r9, r9, 1000
+    add.u32 r9, r9, r5
+SKIP:
+    add.u32 r2, r2, 1
+    cmp.lt.u32 p3, r2, 2
+    @p3 bra LOOP
+    mov.u32 r4, %lid.x
+    shl.u32 r4, r4, 2
+    add.u32 r4, r4, r0
+    st.global.u32 [r4], r9
+    exit

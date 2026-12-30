@@ -1,0 +1,231 @@
+{
+  "format": 1,
+  "source": "simpipe 0.2.0 GPU presets (src_rs/simpipe-core/src/gpu/config.rs, gpu/sm.rs, gpu/sm/sync.rs, gpu/sm/ext.rs) and energy table (src_rs/simpipe-core/src/energy.rs, gpu_params); written by hand for OpenXIMX 0.1; `cycles` gives the latency per preset where it is one number",
+  "presets": [
+    "edu-tiny",
+    "edu-small",
+    "research-medium",
+    "research-large"
+  ],
+  "pipes": {
+    "alu": {
+      "unit": "ALU",
+      "latency": "alu.latency: 4 cycles in every preset",
+      "issue": "ceil(%sgsize / alu.lanes) cycles of one ALU pipeline (alu.lanes: 8 / 16 / 16 / 16)",
+      "keys": [
+        "gpu.alu.latency",
+        "gpu.alu.lanes",
+        "gpu.alu.units"
+      ],
+      "cycles": {
+        "edu-tiny": 4,
+        "edu-small": 4,
+        "research-medium": 4,
+        "research-large": 4
+      }
+    },
+    "divide": {
+      "unit": "SFU",
+      "latency": "integer types: int_div_latency, 40 cycles; f32 (div only): sfu.latency, 16 cycles (every preset)",
+      "issue": "ceil(%sgsize / sfu.lanes) cycles of one SFU pipeline (sfu.lanes: 2 / 4 / 4 / 4)",
+      "keys": [
+        "gpu.int_div_latency",
+        "gpu.sfu.latency",
+        "gpu.sfu.lanes",
+        "gpu.sfu.units"
+      ]
+    },
+    "sfu": {
+      "unit": "SFU",
+      "latency": "sfu.latency: 16 cycles in every preset",
+      "issue": "ceil(%sgsize / sfu.lanes) cycles of one SFU pipeline (sfu.lanes: 2 / 4 / 4 / 4)",
+      "keys": [
+        "gpu.sfu.latency",
+        "gpu.sfu.lanes",
+        "gpu.sfu.units"
+      ],
+      "cycles": {
+        "edu-tiny": 16,
+        "edu-small": 16,
+        "research-medium": 16,
+        "research-large": 16
+      }
+    },
+    "load-store": {
+      "unit": "LDST",
+      "latency": "global: the memory path, ldst.latency (1) plus an L1 hit of 20 / 28 / 28 / 30 cycles, an L2 hit of 80 / 120 / 160 / 200, or DRAM; local: shared_latency, 24 cycles, plus bank-conflict replays",
+      "issue": "one LDST pipeline; global accesses coalesce into sector_bytes sectors, local accesses take one round per bank conflict",
+      "keys": [
+        "gpu.ldst.latency",
+        "gpu.l1.hit_latency",
+        "gpu.l2.hit_latency",
+        "gpu.shared_latency",
+        "gpu.shared_banks",
+        "gpu.sector_bytes",
+        "gpu.dram"
+      ]
+    },
+    "atomic": {
+      "unit": "LDST",
+      "latency": "global: the L2 latency plus one atomic_serialize_cycles (4) per serialized pass (lanes on one address take one pass each); local: the bank array at the same rate",
+      "issue": "one LDST pipeline; passes serialize at the atomic unit (atomic_unit: sector)",
+      "keys": [
+        "gpu.atomic_serialize_cycles",
+        "gpu.atomic_unit",
+        "gpu.l2.hit_latency"
+      ]
+    },
+    "fence": {
+      "unit": "CTRL",
+      "latency": "1 cycle, after the SG's outstanding global accesses drain (memory_model = relaxed also invalidates the CU's L1 on an acquire)",
+      "issue": "one issue slot",
+      "keys": [
+        "gpu.memory_model"
+      ]
+    },
+    "control": {
+      "unit": "CTRL",
+      "latency": "1 cycle",
+      "issue": "one issue slot",
+      "keys": [],
+      "cycles": {
+        "edu-tiny": 1,
+        "edu-small": 1,
+        "research-medium": 1,
+        "research-large": 1
+      }
+    },
+    "barrier": {
+      "unit": "CTRL",
+      "latency": "barrier.wait: its waiters resume at max(last arrival, fence drain) + 1 + barrier.release_latency (default 0); barrier.arrive never waits",
+      "issue": "one issue slot per arrival",
+      "keys": [
+        "gpu.barrier.release_latency"
+      ]
+    },
+    "grid-sync": {
+      "unit": "CTRL",
+      "latency": "each WG's arrival is an atomic at the L2 (l1.hit_latency + 2 xbar.latency + l2.hit_latency, then atomic_serialize_cycles per WG); every WG continues after the last is served plus that latency",
+      "issue": "one issue slot",
+      "keys": [
+        "gpu.atomic_serialize_cycles",
+        "gpu.l1.hit_latency",
+        "gpu.l2.hit_latency",
+        "gpu.xbar.latency"
+      ]
+    },
+    "sg-exchange": {
+      "unit": "ALU",
+      "latency": "shfl_latency: 6 cycles in every preset",
+      "issue": "ceil(%sgsize / alu.lanes) cycles of one ALU pipeline",
+      "keys": [
+        "gpu.shfl_latency",
+        "gpu.alu.lanes"
+      ],
+      "cycles": {
+        "edu-tiny": 6,
+        "edu-small": 6,
+        "research-medium": 6,
+        "research-large": 6
+      }
+    },
+    "sg-reduce": {
+      "unit": "ALU",
+      "latency": "shfl_latency x ceil(log2 %sgsize): 18 cycles at %sgsize 8, 30 at 32",
+      "issue": "ceil(%sgsize / alu.lanes) cycles of one ALU pipeline",
+      "keys": [
+        "gpu.shfl_latency",
+        "gpu.alu.lanes"
+      ]
+    },
+    "wg-collective": {
+      "unit": "CTRL",
+      "latency": "2 shared_latency + shfl_latency x (ceil(log2 %sgsize) + ceil(log2 SGs per WG)) after the last SG arrives",
+      "issue": "one issue slot per SG; the SG waits like barrier.wait",
+      "keys": [
+        "gpu.shared_latency",
+        "gpu.shfl_latency",
+        "gpu.barrier.release_latency"
+      ]
+    },
+    "matrix": {
+      "unit": "MATRIX",
+      "latency": "ceil(M x N x K / rate) cycles of occupancy plus matrix.latency (8); rate = matrix.macs_per_cycle (64 / 128 / 256 / 256) for 16-bit inputs, matrix.int8_macs_per_cycle (128 / 256 / 512 / 512) for 8-bit inputs",
+      "issue": "occupies one matrix unit for ceil(M x N x K / rate) cycles",
+      "keys": [
+        "gpu.matrix.latency",
+        "gpu.matrix.macs_per_cycle",
+        "gpu.matrix.int8_macs_per_cycle",
+        "gpu.matrix.units"
+      ]
+    },
+    "custom": {
+      "unit": "CUSTOM",
+      "latency": "the unit's custom_units[i].latency (default 8), or the busy cycles its function reports",
+      "issue": "occupies one instance of the unit for its interval (default 1)",
+      "keys": [
+        "gpu.custom_units"
+      ]
+    },
+    "channel": {
+      "unit": "LDST",
+      "latency": "none: channels are planned and simpipe does not run them in OpenXIMX 0.1 (E703)",
+      "issue": "none",
+      "keys": []
+    }
+  },
+  "energy": {
+    "alu": {
+      "entry": "cu.alu_pj",
+      "default": "1.2 pJ per active thread, plus cu.issue_pj per SG instruction and cu.regfile_pj per thread instruction",
+      "keys": [
+        "gpu.energy.overrides",
+        "gpu.energy.table"
+      ]
+    },
+    "sfu": {
+      "entry": "cu.sfu_pj",
+      "default": "6.0 pJ per active thread, plus issue and register-file energy",
+      "keys": [
+        "gpu.energy.overrides",
+        "gpu.energy.table"
+      ]
+    },
+    "load-store": {
+      "entry": "cu.ldst_pj",
+      "default": "1.5 pJ per active thread for address and coalescing, plus the caches, the crossbar and DRAM it reaches, or cu.local_pj (25 pJ) per local-memory bank round",
+      "keys": [
+        "gpu.energy.overrides",
+        "gpu.energy.table"
+      ]
+    },
+    "control": {
+      "entry": "cu.ctrl_pj",
+      "default": "0.3 pJ per active thread, plus issue energy",
+      "keys": [
+        "gpu.energy.overrides",
+        "gpu.energy.table"
+      ]
+    },
+    "matrix": {
+      "entry": "cu.matrix_fp16_pj, cu.matrix_int8_pj",
+      "default": "0.6 pJ per f16 or bf16 multiply-accumulate, 0.25 pJ per 8-bit multiply-accumulate; not also charged as ALU work",
+      "keys": [
+        "gpu.energy.overrides",
+        "gpu.energy.table"
+      ]
+    },
+    "custom": {
+      "entry": "custom_units[i].energy_pj",
+      "default": "the unit's energy_pj per instruction (0 = the default of its kind)",
+      "keys": [
+        "gpu.custom_units"
+      ]
+    },
+    "channel": {
+      "entry": "none",
+      "default": "none: channels are planned",
+      "keys": []
+    }
+  }
+}

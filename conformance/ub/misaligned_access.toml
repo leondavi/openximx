@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "ub.memory.misaligned"
+title  = "A misaligned access stops the launch with a run-time error"
+spec   = ["app-a-misaligned", "state-alignment"]
+since  = "0.1"
+
+# derivation:
+#   Appendix A (and `state-alignment`): every access MUST be naturally aligned; a misaligned
+#   access is a run-time error.
+
+[launch]
+grid  = [1, 1, 1]
+block = [1, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 2
+init  = "zero"
+
+[expect]
+kind  = "refused"
+stage = "run"
+code  = "E901"

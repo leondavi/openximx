@@ -1,0 +1,38 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "collectives.divergent.split"
+title  = "A collective on lanes split off by DualFlow gives SIMT's result"
+spec   = [
+    "mig-no-forced-merge",
+    "mig-hybrid-collectives",
+    "mig-hybrid-column",
+    "modes-configurations",
+    "tangled-C1",
+    "prog-dualflow-split",
+]
+since  = "0.1"
+points = ["df-split"]
+
+# derivation:
+#   As collectives.divergent.one_arm: lanes 0-3 form one instance (`tangled-C1`,
+#   `mig-no-forced-merge`: scalar lanes and the SIMT group of one SG are members of one
+#   instance; no merge is forced), r3 = 6; lanes 4-31 keep 1000. The df-split
+#   point inherits column ITS (`modes-configurations`) and must give that column's result.
+
+[launch]
+grid  = [1, 1, 1]
+block = [32, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 32
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[expect]
+kind = "identical"
+out  = ["6*4", "1000*28"]

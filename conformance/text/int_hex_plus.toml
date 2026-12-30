@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "text.int.hex_plus"
+title  = "Integer literal 0x+5 is refused"
+spec   = ["text-lexical"]
+since  = "0.1"
+
+# derivation:
+#   `text-lexical`: [+-]? (digits | 0x hex | 0b bin), "_" only between digits, no
+#   sign after a prefix. "0x+5" does not match.
+#   Code E204 (spec 17.5, R17.7).
+
+[expect]
+kind  = "refused"
+stage = "assemble"
+code  = "E204"

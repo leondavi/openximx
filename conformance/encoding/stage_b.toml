@@ -1,0 +1,237 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "enc.stage-b"
+title  = "One IR rule of spec section 6.6 per case, broken in a binary: the text form's code (R8.24)"
+spec   = ["enc-stage-b", "enc-same-validation", "enc-ty", "enc-rnd-cvt", "enc-vn", "enc-mem-classes", "enc-mem-offset", "enc-guard", "enc-kernel-entry", "enc-lit-raw", "app-a-validity", "fmt-V-22", "enc-kernel-content"]
+since  = "0.1"
+
+# derivation: each case patches one field of a valid word (positions from
+# section 8.2.2) so that stage A accepts the word and the IR rule V-n of
+# chapter 6 section 6.6 fails; stage B reports the code the text front end
+# reports for the same IR value. V-20's kernel size is a kernel-table rule
+# in the binary form (E808, the R8.3 table).
+
+[expect]
+kind = "encoding"
+
+[[case]]
+id     = "enc.v01.type-set"
+spec   = ["enc-stage-b", "enc-ty", "app-a-validity"]
+kernel = "sqrt.f32 r0, r1"
+patch  = [{ pc = 0, word = 0, lo = 16, width = 4, value = 0 }]
+code   = "E301"
+
+[[case]]
+id     = "enc.v02.cvt-class"
+spec   = ["enc-stage-b", "enc-rnd-cvt"]
+kernel = "cvt.f32.s32 r2, r1"
+patch  = [{ pc = 0, word = 0, lo = 16, width = 4, value = 8 }]
+code   = "E301"
+
+[[case]]
+id     = "enc.v02.cvt-rounding"
+spec   = ["enc-stage-b", "enc-rnd-cvt"]
+note   = "int -> float allows only RN"
+kernel = "cvt.f32.s32 r2, r1"
+patch  = [{ pc = 0, word = 0, lo = 20, width = 3, value = 1 }]
+code   = "E302"
+
+[[case]]
+id     = "enc.v03.dot4-pair"
+spec   = ["enc-stage-b"]
+kernel = "dot4.s32.s8 r1, r2, r3, r4"
+patch  = [{ pc = 0, word = 0, lo = 8, width = 8, value = 4 }]
+code   = "E301"
+
+[[case]]
+id     = "enc.v04.float-atomic"
+spec   = ["enc-stage-b"]
+kernel = "atom.global.add.f32 r1, [r2], r3"
+patch  = [{ pc = 0, word = 0, lo = 8, width = 8, value = 1 }]
+code   = "E301"
+
+[[case]]
+id     = "enc.v05.vector-width"
+spec   = ["enc-stage-b", "enc-vn"]
+kernel = "ld.global.u32 r1, [r2]"
+patch  = [{ pc = 0, word = 0, lo = 28, width = 2, value = 1 }]
+code   = "E104"
+
+[[case]]
+id     = "enc.v06.store-space"
+spec   = ["enc-stage-b"]
+kernel = "st.global.u32 [r1], r2"
+patch  = [{ pc = 0, word = 0, lo = 8, width = 8, value = 2 }]
+code   = "E302"
+
+[[case]]
+id     = "enc.v07.store-acquire"
+spec   = ["enc-stage-b", "enc-mem-classes"]
+kernel = "st.global.u32 [r1], r2"
+patch  = [{ pc = 0, word = 1, lo = 0, width = 8, value = 1 }]
+code   = "E302"
+
+[[case]]
+id     = "enc.v07.cg-off-global"
+spec   = ["enc-stage-b", "enc-mem-classes"]
+kernel = "ld.local.u32 r1, [r2]"
+patch  = [{ pc = 0, word = 1, lo = 0, width = 8, value = 4 }]
+code   = "E302"
+
+[[case]]
+id     = "enc.v07.scope-on-weak-load"
+spec   = ["enc-stage-b", "enc-mem-classes"]
+kernel = "ld.global.u32 r1, [r2]"
+patch  = [{ pc = 0, word = 1, lo = 0, width = 8, value = "0x10" }]
+code   = "E302"
+
+[[case]]
+id     = "enc.v08.barrier-scope-sg"
+spec   = ["enc-stage-b", "enc-mem-classes"]
+kernel = "barrier.wait.wg 0"
+patch  = [{ pc = 0, word = 1, lo = 0, width = 8, value = 8 }]
+code   = "E302"
+
+[[case]]
+id     = "enc.v09.arg-index-negative"
+spec   = ["enc-stage-b", "enc-mem-offset"]
+kernel = "ld.arg.u32 r0, [0]"
+patch  = [{ pc = 0, word = 3, lo = 0, width = 32, value = "0xFFFFFFFF" }]
+code   = "E205"
+
+[[case]]
+id     = "enc.v09.arg-with-base"
+spec   = ["enc-stage-b", "enc-mem-offset"]
+kernel = "ld.arg.u32 r0, [0]"
+patch  = [{ pc = 0, word = 2, lo = 8, width = 8, value = 1 }]
+code   = "E205"
+
+[[case]]
+id     = "enc.v09.arg-undeclared"
+spec   = ["enc-stage-b"]
+module = """
+.ximx 0.1
+.kernel t
+.params buffer
+    ld.arg.u32 r0, [0]
+    exit
+"""
+patch  = [{ pc = 0, word = 3, lo = 0, width = 32, value = 1 }]
+code   = "E502"
+
+[[case]]
+id     = "enc.v10.barrier-id"
+spec   = ["enc-stage-b"]
+kernel = "barrier.wait 1"
+patch  = [{ pc = 0, word = 3, lo = 0, width = 32, value = 16 }]
+code   = "E206"
+
+[[case]]
+id     = "enc.v11.shuffle-width"
+spec   = ["enc-stage-b"]
+kernel = "sgshuffle.idx.u32 r1, r2, r3, 16"
+patch  = [{ pc = 0, word = 3, lo = 0, width = 32, value = 6 }]
+code   = "E206"
+
+[[case]]
+id     = "enc.v12.negated-destination"
+spec   = ["enc-stage-b"]
+kernel = "cmp.eq.u32 p1, r1, r2"
+patch  = [{ pc = 0, word = 2, lo = 0, width = 8, value = 9 }]
+code   = "E202"
+
+[[case]]
+id     = "enc.v13.cas-operands"
+spec   = ["enc-stage-b"]
+kernel = "atom.global.add.u32 r1, [r2], r3"
+patch  = [{ pc = 0, word = 0, lo = 8, width = 8, value = 4 }]
+code   = "E104"
+
+[[case]]
+id     = "enc.v14.noret-exch"
+spec   = ["enc-stage-b"]
+kernel = "atom.noret.global.add.u32 [r2], r3"
+patch  = [{ pc = 0, word = 0, lo = 8, width = 8, value = 3 }]
+code   = "E302"
+
+[[case]]
+id     = "enc.v15.ballot-type"
+spec   = ["enc-stage-b", "enc-ty"]
+kernel = "sgvote.ballot.b32 r1, p0"
+patch  = [{ pc = 0, word = 0, lo = 16, width = 4, value = 12 }]
+code   = "E301"
+
+[[case]]
+id     = "enc.v16.float-only-comparison"
+spec   = ["enc-stage-b"]
+kernel = "cmp.eq.u32 p1, r1, r2"
+patch  = [{ pc = 0, word = 0, lo = 8, width = 8, value = 6 }]
+code   = "E301"
+
+[[case]]
+id     = "enc.v17.guarded-barrier"
+spec   = ["enc-stage-b", "enc-guard"]
+kernel = "barrier.wait"
+patch  = [{ pc = 0, word = 0, lo = 23, width = 1, value = 1 }]
+code   = "E404"
+
+[[case]]
+id     = "enc.v18.reg-too-small"
+spec   = ["enc-stage-b"]
+module = """
+.ximx 0.1
+.kernel t
+.reg 4
+    mov.u32 r3, 1
+    exit
+"""
+patch  = [{ pc = 0, word = 2, lo = 0, width = 8, value = 4 }]
+code   = "E501"
+
+[[case]]
+id          = "enc.v19.unit-name"
+spec        = ["enc-stage-b"]
+note        = "STRS is NUL, `t`, NUL, `mac`, NUL: byte 3 starts the unit's name"
+kernel      = "xop.mac {r0}, {r0}"
+bytes_patch = [{ section = "STRS", at = 3, size = 1, value = "0x4D" }]
+code        = "E503"
+
+[[case]]
+id          = "enc.v20.empty-kernel"
+spec        = ["enc-stage-b", "enc-kernel-entry", "enc-same-validation"]
+kernel      = "exit"
+bytes_patch = [{ section = "KERN", at = 12, size = 4, value = 0 }]
+code        = "E808"
+
+[[case]]
+id          = "enc.v21.narrow-literal"
+spec        = ["enc-stage-b", "enc-lit-raw"]
+note        = "the stored value is pool entry 0 (LIT holds the offset 0); 300 does not fit u8"
+kernel      = "st.global.u8 [r1], 7"
+bytes_patch = [{ section = "LITS", at = 0, size = 4, value = 300 }]
+code        = "E204"
+
+[[case]]
+id          = "enc.label-name"
+spec        = ["enc-stage-b"]
+kernel      = """
+A:
+exit"""
+bytes_patch = [{ section = "STRS", at = 3, size = 1, value = "0x2D" }]
+code        = "E401"
+
+[[case]]
+id     = "enc.v22.final-exit"
+spec   = ["enc-stage-b", "enc-kernel-content", "fmt-V-22"]
+note   = "the kernel's only word, `exit`, becomes `nop`: the kernel no longer ends with an unguarded exit or bra"
+kernel = "exit"
+patch  = [{ pc = 0, word = 0, lo = 0, width = 8, value = "0x42" }]
+code   = "E508"
+
+[[case]]
+id     = "enc.v22.guarded-final-exit"
+spec   = ["enc-stage-b", "fmt-V-22"]
+kernel = "exit"
+patch  = [{ pc = 0, word = 0, lo = 23, width = 1, value = 1 }]
+code   = "E508"

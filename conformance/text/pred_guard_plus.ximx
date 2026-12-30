@@ -1,0 +1,9 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// A guard with a signed predicate number.
+.ximx 0.1
+.kernel guard_plus
+    .params buffer
+    ld.arg r0, [0]
+    mov r1, 1
+    @p+1 st.global.u32 [r0], r1

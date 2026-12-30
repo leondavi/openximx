@@ -1,0 +1,17 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Identifier forms the lexical rules allow, for labels and kernel names.
+.ximx 0.1
+.kernel _Kernel_2
+    .params buffer
+    ld.arg r0, [0]
+    mov r1, 1
+    bra _L_1
+9loop:
+    mov r1, 3
+    bra Done_
+_L_1:
+    add r1, r1, 1
+    bra 9loop
+Done_:
+    st.global.u32 [r0], r1

@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "text.immediate.narrow_s8"
+title  = "An immediate that does not fit s8 is refused"
+spec   = ["num-immediates", "app-a-imm-narrow"]
+since  = "0.1"
+
+# derivation:
+#   `num-immediates`: signed types take the signed range; 128 does not fit s8 (-128..127).
+#   Code E204 (spec 17.5, R17.7).
+
+[expect]
+kind  = "refused"
+stage = "assemble"
+code  = "E204"

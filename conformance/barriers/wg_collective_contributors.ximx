@@ -1,0 +1,15 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// A guarded WG reduction: only threads with a true guard contribute.
+.ximx 0.1
+.kernel wg_collective_contributors
+    .params buffer
+    ld.arg r0, [0]
+    mov r1, %lid.x
+    and r2, r1, 1
+    cmp.eq.u32 p0, r2, 0
+    mov r3, 7
+    @p0 wgreduce.add.u32 r3, r1
+    shl r4, r1, 2
+    add r4, r4, r0
+    st.global.u32 [r4], r3

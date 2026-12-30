@@ -1,0 +1,25 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Subnormal results are kept; min and max follow minNum/maxNum with -0 < +0.
+.ximx 0.1
+.kernel float_subnormal_minmax
+    .params buffer
+    ld.arg r0, [0]
+    mov.f32 r1, 0f00800000
+    mov.f32 r2, 0.5
+    mul.f32 r10, r1, r2
+    mov.f32 r3, nan
+    mov.f32 r4, 1.0
+    min.f32 r11, r3, r4
+    max.f32 r12, r4, r3
+    mov.f32 r5, -0.0
+    mov.f32 r6, 0.0
+    min.f32 r13, r6, r5
+    max.f32 r14, r5, r6
+    min.f32 r15, r3, r3
+    st.global.u32 [r0+0], r10
+    st.global.u32 [r0+4], r11
+    st.global.u32 [r0+8], r12
+    st.global.u32 [r0+12], r13
+    st.global.u32 [r0+16], r14
+    st.global.u32 [r0+20], r15

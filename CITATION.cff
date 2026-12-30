@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: David Leon
+
+cff-version: 1.2.0
+message: "If you use OpenXIMX in your research, please cite it as below."
+title: "OpenXIMX: an open ISA and simulator for studying SIMT/ITS/MIMD hybrids with thread migration"
+type: software
+version: "0.1.0"
+date-released: "2026-12-29"
+abstract: >-
+  OpenXIMX is an open GPU instruction set whose kernels run unchanged under
+  three execution modes defined by one specification: SIMT (a reconvergence
+  stack), ITS (one program counter per lane) and MIMD (one scalar context
+  per thread). The repository holds the specification, the openximx Rust
+  crate (the .ximx front end, the IR and its validator, the canonical
+  emitter, the .xbin binary form, diagnostics, the formatter, the linter and
+  the static analyses) and a conformance suite with an
+  implementation-neutral runner. The simpipe simulator runs OpenXIMX kernels
+  on its SIMT, ITS, MIMD and hybrid GPU models.
+authors:
+  - family-names: Leon
+    given-names: David
+repository-code: "https://github.com/leondavi/openximx"
+license: GPL-3.0-or-later
+keywords:
+  - GPU
+  - instruction set architecture
+  - SIMT
+  - independent thread scheduling
+  - MIMD
+  - simulation

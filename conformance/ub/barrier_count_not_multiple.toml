@@ -1,0 +1,30 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "ub.barrier.count_not_multiple"
+title  = "A barrier count that is not a multiple of %sgsize is erroneous in every column"
+spec   = ["app-a-bar-count", "sync-B-2", "prog-model-launch-checks"]
+since  = "0.1"
+
+# derivation:
+#   B-2: n MUST be a multiple of %sgsize (32 here) in every column, MIMD
+#   included; `prog-model-launch-checks` makes it a launch check: E605,
+#   before any thread runs, in every column.
+
+[launch]
+grid  = [1, 1, 1]
+block = [32, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 1
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[expect]
+kind  = "refused"
+stage = "launch"
+code  = "E605"

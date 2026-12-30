@@ -1,0 +1,20 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Worked CFG 3: an early return that does work before its exit. The branch
+// target is not an exit instruction, so rule E1 does not apply: the two paths
+// leave the kernel separately and the branch has no reconvergence point.
+.ximx 0.1
+.kernel cfg_early_return
+    .params buffer
+    ld.arg r0, [0]
+    mov r1, %lane
+    shl r3, r1, 2
+    add r3, r3, r0
+    cmp.ge.u32 p0, r1, 8
+    @p0 bra RET
+    add r2, r1, 1
+    st.global.u32 [r3], r2
+    exit
+RET:
+    st.global.u32 [r3], r1
+    exit

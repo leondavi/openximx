@@ -1,0 +1,14 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// T07: a counted barrier that can never fill: SG 1 exits, SG 0 waits for
+// 64 arrivals.
+.ximx 0.1
+.kernel t07_cannot_fill
+    .params buffer
+    ld.arg r0, [0]
+    mov r2, %lid.x
+    shr r1, r2, 5
+    cmp.eq.u32 p0, r1, 1
+    @p0 exit
+    barrier.wait 1, 64
+    st.global.u32 [r0], 1

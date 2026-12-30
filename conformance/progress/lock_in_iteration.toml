@@ -1,0 +1,61 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "progress.lock_in_iteration"
+title  = "A spin lock whose critical section belongs to the iteration that won it"
+spec   = ["prog-its-yield", "prog-guarantees", "cf-R10.6a", "tangled-C1"]
+since  = "0.1"
+
+# derivation:
+#   Every lane takes the lock once, adds 1 to the counter and frees the lock, so a
+#   launch that ends has lock = 0 and counter = 32. The reduction lies behind the
+#   loop: one instance of 32 lanes (`tangled-C1`), 32 in every lane.
+#   Lanes of one SG wait for each other outside a sync point, without .progress sg
+#   (`prog-portable`): ITS (yield-based) and MIMD (concurrent) finish; SIMT promises
+#   no progress inside an SG, so it may hang, though a machine that runs the critical
+#   section before the next attempt (spec §10.6) finishes too. Weakly parallel points
+#   run each thread to a sync point or its exit, so the lock is never contended.
+
+[launch]
+grid  = [1, 1, 1]
+block = [32, 1, 1]
+
+[[buffer]]
+name  = "lock"
+type  = "u32"
+count = 1
+init  = "zero"
+
+[[buffer]]
+name  = "counter"
+type  = "u32"
+count = 1
+init  = "zero"
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 32
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[impl.simpipe]
+set = { max_cycles = 2000000 }
+
+[expect]
+kind     = "progress"
+progress = "terminates"
+lock     = [0]
+counter  = [32]
+out      = ["32*32"]
+
+[expect.simt]
+progress = "may-hang"
+
+[expect.progress_class.weakly-parallel]
+progress = "terminates"
+lock     = [0]
+counter  = [32]
+out      = ["32*32"]

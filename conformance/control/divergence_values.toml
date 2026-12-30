@@ -1,0 +1,33 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "control.divergence.values"
+title  = "Divergence changes no value: nested divergent loop and if/else"
+spec   = ["cf-R10.4", "app-a-simt-order", "cf-R10.5", "modes-identical", "modes-differ"]
+since  = "0.1"
+
+# derivation:
+#   n = lane % 5 iterations i = 0..n-1 add 1 for even i and 3 for odd i:
+#   n = 0, 1, 2, 3, 4 gives 0, 1, 4, 5, 8. Lanes 16-31 then double it.
+#   Lanes 0-15 (n = 0,1,2,3,4,0,1,...): 0,1,4,5,8,0,1,4,5,8,0,1,4,5,8,0.
+#   Lanes 16-31 (n = 1,2,3,4,0,...): 2,8,10,16,0,2,8,10,16,0,2,8,10,16,0,2.
+#   No tangled instruction is involved, so the path order (`app-a-simt-order`) and the
+#   column cannot change a value.
+
+[launch]
+grid  = [1, 1, 1]
+block = [32, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 32
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[expect]
+kind = "identical"
+out  = [0, 1, 4, 5, 8, 0, 1, 4, 5, 8, 0, 1, 4, 5, 8, 0,
+        2, 8, 10, 16, 0, 2, 8, 10, 16, 0, 2, 8, 10, 16, 0, 2]

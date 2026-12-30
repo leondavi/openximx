@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/leondavi/openximx/conformance/schema/conform-1.json",
+  "title": "OpenXIMX conformance report, format 1",
+  "description": "The JSON report of a conformance run (conformance/FORMAT.md section 7), written by openximx::conform::Report::to_json (src/conform/report.rs). Results are in suite order; points in declaration order.",
+  "type": "object",
+  "required": ["format", "impl", "release", "passed", "not_run", "problems", "counts", "results"],
+  "additionalProperties": false,
+  "properties": {
+    "format": { "const": 1 },
+    "impl": { "description": "The implementation and its version, or the crate for a toolchain-only run.", "type": "string" },
+    "release": { "description": "A release run: XFAIL also fails the run.", "type": "boolean" },
+    "passed": { "description": "No FAIL, XPASS or ERROR (in a release run, no XFAIL), and no problem (spec R17.6).", "type": "boolean" },
+    "not_run": { "description": "Tests that need an implementation, not run because none was given.", "type": "integer", "minimum": 0 },
+    "problems": {
+      "description": "Why the run fails as a whole: it ran nothing, nothing on the implementation, the implementation declares no points, or an xfail key names no column or point.",
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "counts": {
+      "description": "Per point with results: the count of each status. Keys are point names (including the pseudo-point toolchain).",
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/counts" }
+    },
+    "results": { "type": "array", "items": { "$ref": "#/$defs/result" } }
+  },
+  "$defs": {
+    "count": { "type": "integer", "minimum": 0 },
+    "counts": {
+      "type": "object",
+      "required": ["pass", "fail", "xfail", "xpass", "skip", "error"],
+      "additionalProperties": false,
+      "properties": {
+        "pass": { "$ref": "#/$defs/count" },
+        "fail": { "$ref": "#/$defs/count" },
+        "xfail": { "$ref": "#/$defs/count" },
+        "xpass": { "$ref": "#/$defs/count" },
+        "skip": { "$ref": "#/$defs/count" },
+        "error": { "$ref": "#/$defs/count" }
+      }
+    },
+    "result": {
+      "type": "object",
+      "required": ["id", "point", "column", "status", "sweep", "runs", "skipped_runs", "detail", "reason", "waits_on", "interesting"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "description": "The test or binary-form case id.", "type": "string" },
+        "point": { "type": "string" },
+        "column": { "description": "The column the point inherits; null for toolchain results and absent named points.", "enum": ["simt", "its", "mimd", null] },
+        "status": { "enum": ["PASS", "FAIL", "XFAIL", "XPASS", "SKIP", "ERROR"] },
+        "sweep": { "description": "The sweep value of the reported failure, error or skip; empty when none.", "type": "string" },
+        "runs": { "type": "integer", "minimum": 0 },
+        "skipped_runs": { "type": "integer", "minimum": 0 },
+        "detail": {
+          "description": "Why a FAIL or XFAIL failed; null otherwise.",
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "required": ["tag", "text"],
+              "additionalProperties": false,
+              "properties": {
+                "tag": { "enum": ["expect-mismatch", "cross-mode", "wrong-refusal", "cap", "unexpected-outcome", "forbidden", "not-allowed", "setup", "analysis", "encoding"] },
+                "text": { "type": "string" }
+              }
+            }
+          ]
+        },
+        "reason": { "description": "The SKIP or ERROR reason, or the xfail id of an XFAIL or XPASS.", "type": "string" },
+        "waits_on": { "type": "array", "items": { "type": "string" } },
+        "interesting": {
+          "description": "The interesting litmus outcome tuples that were observed.",
+          "type": "array",
+          "items": { "type": "array", "items": { "type": "integer", "minimum": 0 } }
+        }
+      }
+    }
+  }
+}

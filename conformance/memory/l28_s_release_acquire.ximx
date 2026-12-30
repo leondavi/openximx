@@ -1,0 +1,45 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// S, 16 instances. x and y of instance j at data + 1024*j and
+// +128; the strong relaxed stores are atom.exch.relaxed.dev. T0 = lane 0 of
+// SG j in WG 0: x = 2; st.release.dev y = 1. T1 = the same in WG 1: r13 = ld.acquire.dev y; x = 1.
+// Outcome (r13, final x) at out[16*j + 5], data[256*j].
+.ximx 0.1
+.kernel l28_s_release_acquire
+    .params buffer, buffer, scalar
+    ld.arg r0, [0]
+    ld.arg r1, [1]
+    ld.arg r3, [2]
+    mov r4, %lid.x
+    and r5, r4, 31
+    cmp.ne.u32 p0, r5, 0
+    @p0 exit
+    shr r6, r4, 5
+    mov r7, %wgid.x
+    shl r8, r6, 10
+    add r8, r8, r0
+    shl r9, r6, 2
+    add r9, r9, r7
+    shl r9, r9, 4
+    add r9, r9, r1
+    mul.u32 r10, r6, r3
+    cmp.eq.u32 p0, r7, 0
+    @p0 bra GO
+    mov r11, 15
+    sub r11, r11, r6
+    mul.u32 r10, r11, r3
+GO:
+    mov r20, 0
+DL:
+    add r20, r20, 1
+    cmp.lt.u32 p1, r20, r10
+    @p1 bra DL
+    cmp.ne.u32 p0, r7, 0
+    @p0 bra T1
+    atom.global.exch.relaxed.dev.u32 r15, [r8], 2
+    st.global.release.dev.u32 [r8+128], 1
+    exit
+T1:
+    ld.global.acquire.dev.u32 r13, [r8+128]
+    atom.global.exch.relaxed.dev.u32 r15, [r8], 1
+    st.global.u32 [r9+4], r13

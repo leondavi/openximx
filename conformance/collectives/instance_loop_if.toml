@@ -1,0 +1,33 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "collectives.instance.loop_if"
+title  = "Different loop iterations are different dynamic instances"
+spec   = ["tangled-C1", "tangled-C6", "tangled-C5", "cf-R10.6", "cf-R10.7"]
+since  = "0.1"
+
+# derivation:
+#   r6 = 1 for lanes 0-3, else 0; the loop runs r2 = 0, 1 in every lane.
+#   Iteration 0: r8 = r6, so lanes 0-3 reach the reduction and lanes 4-31 skip.
+#   By `tangled-C1`(a) the instance holds only lanes 0-3: r5 = 0+1+2+3 = 6, r9 = 6.
+#   Iteration 1: r8 >= 1 everywhere, all 32 lanes are in iteration 1 of the
+#   loop: one instance, r5 = 496. Lanes 0-3: r9 = 6*1000 + 496 = 6496;
+#   lanes 4-31: r9 = 0*1000 + 496 = 496. Lanes 4-31 in iteration 1 must not
+#   join lanes 0-3's iteration-0 instance.
+
+[launch]
+grid  = [1, 1, 1]
+block = [32, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 32
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[expect]
+kind = "identical"
+out  = ["6496*4", "496*28"]

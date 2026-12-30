@@ -1,0 +1,25 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "barriers.t13.grid_sync_noncooperative"
+title  = "grid.sync without a cooperative launch is erroneous"
+spec   = ["sync-grid-sync", "app-a-grid-sync"]
+since  = "0.1"
+
+# derivation:
+#   12.4: grid.sync needs a cooperative launch and is erroneous without one.
+
+[launch]
+grid  = [2, 1, 1]
+block = [32, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 1
+init  = "zero"
+
+[expect]
+kind  = "refused"
+stage = "launch"
+code  = "E606"

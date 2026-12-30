@@ -1,0 +1,8 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// A newer minor version is refused.
+.ximx 0.2
+.kernel version_minor_newer
+    .params buffer
+    ld.arg r0, [0]
+    st.global.u32 [r0], 7

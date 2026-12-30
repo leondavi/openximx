@@ -1,0 +1,8 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// A 4-byte store to an address that is not a multiple of 4.
+.ximx 0.1
+.kernel misaligned
+    .params buffer
+    ld.arg r0, [0]
+    st.global.u32 [r0+2], 1

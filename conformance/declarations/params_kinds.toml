@@ -1,0 +1,39 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "declarations.params.kinds"
+title  = "Buffer, scalar, int and float parameters are read with ld.arg"
+spec   = ["prog-model-params", "prog-model-binding"]
+since  = "0.1"
+
+# derivation:
+#   `prog-model-params`, `prog-model-binding`: parameters are declared with .params and read with ld.arg; kinds
+#   buffer (a 32-bit device address), scalar, int, float. Scalars bind to the
+#   non-buffer parameters in order: 7 (scalar), -3 (int) = 0xfffffffd, 2.5
+#   (float) = 0x40200000 as a binary32 pattern.
+
+[launch]
+grid  = [1, 1, 1]
+block = [1, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 3
+init  = "zero"
+
+[[scalar]]
+name  = "s"
+value = 7
+
+[[scalar]]
+name  = "i"
+value = -3
+
+[[scalar]]
+name  = "f"
+value = 2.5
+
+[expect]
+kind = "identical"
+out  = [7, "0xfffffffd", "0x40200000"]

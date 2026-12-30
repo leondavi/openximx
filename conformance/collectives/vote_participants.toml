@@ -1,0 +1,34 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "collectives.vote.participants"
+title  = "sgvote.any and sgvote.all range over the instance's participants"
+spec   = ["tangled-C4", "tangled-C0", "tangled-C1", "state-predicates"]
+since  = "0.1"
+
+# derivation:
+#   Predicates are false at thread start; p3 is then set true everywhere.
+#   Guarded votes, participants lanes 0-15, q = lane >= 8:
+#   any -> p2 = true, all -> p3 = false in lanes 0-15; lanes 16-31 keep
+#   p2 = false, p3 = true.
+#   Lanes 0-15 then run "sgvote.all p4, lane < 20" inside the branch: its
+#   instance holds lanes 0-15 only (`tangled-C1`), all of which have lane < 20, so
+#   p4 = true. Over the whole SG it would be false. Lanes 16-31 keep p4 = false.
+#   out = p2 + 2*p3 + 4*p4: lanes 0-15 -> 5, lanes 16-31 -> 2.
+
+[launch]
+grid  = [1, 1, 1]
+block = [32, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 32
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[expect]
+kind = "identical"
+out  = ["5*16", "2*16"]

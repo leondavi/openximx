@@ -1,0 +1,37 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "collectives.loop.two_entries"
+title  = "A loop with two entries: every entrant starts in iteration 0"
+spec   = ["tangled-C1", "tangled-C6", "cf-R10.7", "cf-R10.6", "cf-R10.7a"]
+since  = "0.1"
+
+# derivation:
+#   The cycle HEAD ... BACK is entered at HEAD by fall-through and at BACK by
+#   "@p1 bra BACK". The walk of `cf-R10.6` visits the fall-through first: HEAD is the
+#   head, and BACK -> HEAD the only feedback edge.
+#   Each execution of the reduction counts its participants, and r4 = r4*100 + count.
+#   Both groups enter with count 0. Lanes 4-31 are at the reduction at count 0;
+#   lanes 0-3 at BACK reach it only through the feedback edge, at count 1.
+#   Count 0: lanes 4-31: 28. Counts 1 and 2: all lanes: 32, 32. Lanes 4-31 have
+#   then run it three times and leave. Count 3: lanes 0-3, for the third time: 4.
+#   Lanes 0-3: 32, 32, 4 -> 323204. Lanes 4-31: 28, 32, 32 -> 283232.
+#   (With the first branch inverted BACK would be the head, and every lane would
+#   get 32 three times: `cf-R10.6`.)
+
+[launch]
+grid  = [1, 1, 1]
+block = [32, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 32
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[expect]
+kind = "identical"
+out  = ["323204*4", "283232*28"]

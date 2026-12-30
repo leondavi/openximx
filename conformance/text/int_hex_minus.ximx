@@ -1,0 +1,9 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// An integer literal with a sign after the 0x prefix.
+.ximx 0.1
+.kernel int_hex_minus
+    .params buffer
+    ld.arg r0, [0]
+    mov.u32 r1, 0x-5
+    st.global.u32 [r0], r1

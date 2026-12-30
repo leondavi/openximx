@@ -1,0 +1,23 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Wrapping two's-complement integer arithmetic.
+.ximx 0.1
+.kernel int_wrap
+    .params buffer
+    ld.arg r0, [0]
+    mov.u32 r1, 0xffffffff
+    add.u32 r10, r1, 1
+    mov.u32 r2, 0
+    sub.u32 r11, r2, 1
+    mov.u32 r3, 0x10000
+    mul.u32 r12, r3, r3
+    mul.hi.u32 r13, r3, r3
+    mov.s32 r4, 0x7fffffff
+    add.s32 r14, r4, 1
+    mul.s32 r15, r4, 2
+    st.global.u32 [r0+0], r10
+    st.global.u32 [r0+4], r11
+    st.global.u32 [r0+8], r12
+    st.global.u32 [r0+12], r13
+    st.global.u32 [r0+16], r14
+    st.global.u32 [r0+20], r15

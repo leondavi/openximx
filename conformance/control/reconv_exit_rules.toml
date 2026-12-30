@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "control.reconv.exit_rules"
+title  = "Exit rules E1 for a guarded branch to an early exit and to the final exit"
+spec   = ["cf-R10.1", "cf-E1", "cf-E2", "cf-R10.2", "cf-R10.3"]
+since  = "0.1"
+
+# derivation:
+#   Line 12 "@p0 bra EARLY": EARLY is an unguarded exit, so by E1 the branch has
+#   only its fall-through edge (line 13). Its only successor post-dominates it:
+#   the reconvergence point is line 13 (pc 4). Plain IPDOM over a CFG that kept
+#   the taken edge would give the kernel exit instead.
+#   Line 20 "@p1 bra END": END is the final unguarded exit; by E1 again only the
+#   fall-through edge to line 21 remains, so the reconvergence point is line 21
+#   (pc 11), not the exit at line 24.
+
+[expect]
+kind   = "static"
+reconv = [
+    { branch_line = 12, at_line = 13 },
+    { branch_line = 20, at_line = 21 },
+]

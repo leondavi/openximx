@@ -1,0 +1,25 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The kernel of control.reconv.exit_rules, run: lanes that leave through an
+// early exit or a branch to the final exit must not hold up the others.
+.ximx 0.1
+.kernel reconv_exit
+    .params buffer
+    ld.arg r0, [0]
+    mov r1, %lane
+    cmp.ge.u32 p0, r1, 8
+    @p0 bra EARLY
+    add r1, r1, 1
+JOIN:
+    mov r4, %lid.x
+    shl r4, r4, 2
+    add r4, r4, r0
+    st.global.u32 [r4], r1
+    cmp.eq.u32 p1, r1, 3
+    @p1 bra END
+    add r1, r1, 2
+    st.global.u32 [r4], r1
+END:
+    exit
+EARLY:
+    exit

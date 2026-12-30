@@ -1,0 +1,21 @@
+// bank_stride.simt -- each lane reads local word (lane * stride) % 1024
+// Parameters: [0] out (u32)  [1] stride
+.kernel bank_stride
+.local 4096
+    ld.arg r0, [0]
+    ld.arg r1, [1]
+    mov r2, %lid.x
+    shl r3, r2, 2
+    st.local.u32 [r3], r2           // fill: word t = t
+    barrier.wait 0
+    mul.u32 r4, r2, r1              // t * stride
+    and r4, r4, 1023
+    shl r4, r4, 2
+    ld.local.u32 r5, [r4]
+    mov r6, %wgid.x
+    mov r7, %wgsize.x
+    mad.u32 r8, r6, r7, r2
+    shl r8, r8, 2
+    add r8, r0, r8
+    st.global.u32 [r8], r5
+    exit

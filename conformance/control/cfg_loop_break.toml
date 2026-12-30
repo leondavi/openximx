@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "control.cfg.loop_break"
+title  = "Worked CFG 2: a loop's break and latch both reconverge after the loop"
+spec   = ["cf-R10.2", "cf-R10.6", "cf-R10.7", "cf-R10.3"]
+since  = "0.1"
+
+# derivation:
+#   Spec §10.5, worked CFG 2 (this kernel, unchanged).
+#   The break (line 13) goes to DONE or falls through to the latch test; the
+#   latch (line 15) goes back to LOOP or falls through to DONE. Every path from
+#   either branch reaches line 17 (first instruction after DONE) and no earlier
+#   instruction is on all of them, so both reconverge at line 17.
+
+[expect]
+kind   = "static"
+reconv = [
+    { branch_line = 13, at_line = 17 },
+    { branch_line = 15, at_line = 17 },
+]

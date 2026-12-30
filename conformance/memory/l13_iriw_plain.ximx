@@ -1,0 +1,55 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// IRIW with writers co-located with readers, 8 instances per launch.
+// WG 0: SG 2j writes x = 1; SG 2j+1 (reader A) reads x then y.
+// WG 1: SG 2j writes y = 1; SG 2j+1 (reader B) reads y then x. Plain stores and loads.
+// Outcome (A.r1, A.r2, B.r1, B.r2) at out[16*j + 1], +2, +5, +6.
+.ximx 0.1
+.kernel l13_iriw_plain
+    .params buffer, buffer, scalar
+    ld.arg r0, [0]
+    ld.arg r1, [1]
+    ld.arg r3, [2]
+    mov r4, %lid.x
+    and r5, r4, 31
+    cmp.ne.u32 p0, r5, 0
+    @p0 exit
+    shr r6, r4, 5
+    and r21, r6, 1
+    shr r6, r6, 1
+    mov r7, %wgid.x
+    shl r8, r6, 10
+    add r8, r8, r0
+    shl r15, r7, 7
+    add r15, r15, r8
+    mov r16, 1
+    sub r16, r16, r7
+    shl r16, r16, 7
+    add r16, r16, r8
+    shl r9, r6, 2
+    add r9, r9, r7
+    shl r9, r9, 4
+    add r9, r9, r1
+    cmp.ne.u32 p1, r21, 0
+    @p1 bra READER
+    mov r20, 0
+WD:
+    add r20, r20, 1
+    cmp.lt.u32 p1, r20, 60
+    @p1 bra WD
+    st.global.u32 [r15], 1
+    exit
+READER:
+    ld.global.u32 r12, [r15]
+    ld.global.u32 r12, [r16]
+    mul.u32 r10, r6, r3
+    add r10, r10, 20
+    mov r20, 0
+RD:
+    add r20, r20, 1
+    cmp.lt.u32 p1, r20, r10
+    @p1 bra RD
+    ld.global.u32 r13, [r15]
+    ld.global.u32 r14, [r16]
+    st.global.u32 [r9+4], r13
+    st.global.u32 [r9+8], r14

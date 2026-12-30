@@ -1,0 +1,17 @@
+.ximx 0.1
+// spec 14 §14.6.1, rules R14.3 and R14.7 (test T19): an intra-SG spin lock declared with .progress sg.
+// Launch one WG of 32 threads; buf[0] = lock (0 = free), buf[1] = counter, both zero.
+// Expected: ITS, MIMD (rr, gto), DualFlow with splitting on: buf[1] = 32.
+// SIMT, SIMD, SISD, MIMD serial, DualFlow with splitting off: launch refused with E603.
+.kernel sg_lock
+.params buffer
+.progress sg
+    ld.arg.u32 r0, [0]
+RETRY:
+    atom.global.cas.acquire.dev.b32 r1, [r0], 0, 1
+    cmp.ne.u32 p0, r1, 0
+    @p0 bra RETRY
+    ld.global.u32 r2, [r0+4]
+    add.u32 r2, r2, 1
+    st.global.u32 [r0+4], r2
+    st.global.release.dev.u32 [r0], 0

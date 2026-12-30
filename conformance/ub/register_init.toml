@@ -1,0 +1,25 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "ub.register.read_before_write"
+title  = "Reading a register before writing it gives some value and nothing else"
+spec   = ["state-register-init", "app-a-reg-init", "state-registers"]
+since  = "0.1"
+
+# derivation:
+#   `state-register-init`: undefined, bounded: the read returns some 32-bit
+#   value and has no other effect. The values are not compared; the launch must
+#   not crash or hang.
+
+[launch]
+grid  = [1, 1, 1]
+block = [32, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 32
+init  = "zero"
+
+[expect]
+kind = "ub"

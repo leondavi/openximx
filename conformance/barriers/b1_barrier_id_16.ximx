@@ -1,0 +1,9 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Barrier id 16 does not exist.
+.ximx 0.1
+.kernel b1_barrier_id_16
+    .params buffer
+    ld.arg r0, [0]
+    barrier.wait 16
+    st.global.u32 [r0], 1

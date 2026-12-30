@@ -1,0 +1,25 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "text.file.multi_kernel"
+title  = "A file holds several kernels; the entry selects one"
+spec   = ["text-file", "text-grammar"]
+since  = "0.1"
+entry  = "second"
+
+# derivation:
+#   `text-file`: one or more kernels per file. Running "second" stores 2.
+
+[launch]
+grid  = [1, 1, 1]
+block = [1, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 1
+init  = "zero"
+
+[expect]
+kind = "identical"
+out  = [2]

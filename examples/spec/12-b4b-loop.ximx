@@ -1,0 +1,13 @@
+.ximx 0.1
+// spec 12 §12.3.2, rule B-4b (test T04): a barrier in a loop whose trip count depends on the thread.
+// Expected: undefined; under sync_check = strict the launch stops with D-B2 (and D-B1 in SIMT).
+.kernel b4b_loop
+    mov.u32 r1, %lane
+    and.u32 r1, r1, 3
+    mov.u32 r2, 0
+LOOP:
+    barrier.wait
+    add.u32 r2, r2, 1
+    cmp.le.u32 p0, r2, r1
+    @p0 bra LOOP
+    barrier.wait

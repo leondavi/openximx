@@ -1,0 +1,47 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "memory.l27.mp_barrier"
+title  = "MP inside a WG through a bare barrier, for global and local data"
+spec   = [
+    "sync-B-7",
+    "mm-sw-barrier",
+    "sync-ordering-table",
+    "mm-A5",
+    "mm-cause",
+    "mm-fence-all-spaces",
+]
+since  = "0.1"
+tags   = ["ci"]
+
+# derivation:
+#   The writer's arrival sw the reader's completed wait (B-7: a bare barrier
+#   orders local memory and global memory at .wg); both writes are
+#   cause-before the reads, which return 1 (A5). Deterministic: every WG gives
+#   (1, 1).
+
+[launch]
+grid  = [16, 1, 1]
+block = [64, 1, 1]
+
+[[buffer]]
+name  = "data"
+type  = "u32"
+count = 65536
+init  = "zero"
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 32
+init  = "zero"
+
+[impl.simpipe]
+set = { num_sms = 4 }
+
+[impl.simpipe.sweep]
+memory_model = ["coherent", "relaxed"]
+
+[expect]
+kind = "identical"
+out  = ["1*32"]

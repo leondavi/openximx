@@ -1,0 +1,9 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// A kernel declaring ".model its, mimd"; it stores 1.
+.ximx 0.1
+.kernel model_alias
+    .params buffer
+    .model its, mimd
+    ld.arg r0, [0]
+    st.global.u32 [r0], 1

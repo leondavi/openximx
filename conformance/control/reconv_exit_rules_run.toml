@@ -1,0 +1,32 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "control.reconv.exit_rules_run"
+title  = "Lanes that take an early exit or a branch to the final exit never block the others"
+spec   = ["cf-E1", "cf-R10.5", "cf-R10.4", "modes-identical"]
+since  = "0.1"
+
+# derivation:
+#   Same kernel as control.reconv.exit_rules.
+#   Lanes 8-31 take "@p0 bra EARLY" and exit without storing: out[8..31] = 0.
+#   Lanes 0-7 compute r1 = lane + 1 and store it. Lane 2 has r1 = 3 and takes
+#   "@p1 bra END": out[2] = 3. The others add 2 and store again:
+#   out[l] = l + 3 for l in {0, 1, 3, 4, 5, 6, 7}.
+#   Divergence changes no value (`cf-R10.4`), so every column gives this buffer.
+
+[launch]
+grid  = [1, 1, 1]
+block = [32, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 32
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[expect]
+kind = "identical"
+out  = [3, 4, 3, 6, 7, 8, 9, 10, "0*24"]

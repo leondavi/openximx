@@ -1,0 +1,8 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// A store one word past the end of a 1-word buffer... and far beyond it.
+.ximx 0.1
+.kernel out_of_bounds
+    .params buffer
+    ld.arg r0, [0]
+    st.global.u32 [r0+1048576], 1

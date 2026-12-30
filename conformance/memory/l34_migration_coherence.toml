@@ -1,0 +1,57 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "memory.l34.migration_coherence"
+title  = "A split and a merge keep each thread's own reads and writes coherent"
+spec   = [
+    "mm-migration",
+    "mig-not-sync",
+    "mig-horizon",
+    "mig-coherence-domain",
+    "mm-A1",
+    "mig-no-reorder",
+]
+since  = "0.1"
+points = ["df-split"]
+tags   = ["ci"]
+
+# derivation:
+#   Every access below is to the thread's own word, so A1 (same-thread pairs are
+#   morally strong) fixes every value, and a migration changes no ordering
+#   (`mm-migration`, `mig-not-sync`, `mig-horizon`; `mig-coherence-domain` if the coherence domain changes):
+#   lanes 0-1: r13 = l + 1 (CoWR across the split), r14 = l + 101, r15 = l + 101
+#   (CoWR across the merge); lanes 2-31: r13 = r14 = 0, r15 = l + 1.
+
+[launch]
+grid  = [1, 1, 1]
+block = [32, 1, 1]
+
+[[buffer]]
+name  = "data"
+type  = "u32"
+count = 4096
+init  = "zero"
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 96
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[impl.simpipe]
+set = { num_sms = 4 }
+
+[impl.simpipe.sweep]
+memory_model = ["coherent", "relaxed"]
+
+[expect]
+kind = "identical"
+out  = [
+        1, 2, "0*30", 101, 102, "0*30", 101, 102, 3, 4, 5, 6,
+        7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18,
+        19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30,
+        31, 32,
+    ]

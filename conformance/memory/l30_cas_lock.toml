@@ -1,0 +1,44 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "memory.l30.cas_lock"
+title  = "A CAS lock with acquire/release around a plain counter, across 8 WGs"
+spec   = ["mm-sc-drf", "mm-A6", "prog-portable", "prog-model-residency", "prog-cooperative"]
+since  = "0.1"
+tags   = ["ci"]
+
+# derivation:
+#   Each critical section is ordered after the previous one by the release
+#   (unlock) sw acquire (successful CAS) chain, so the plain counter accesses
+#   are cause-ordered and race-free; `mm-sc-drf` gives an SC result: 8 increments,
+#   counter = 8, lock released (0). The CAS loop polls with a strong RMW, so the
+#   unlocking write becomes visible (A6) and, with every WG resident (`prog-model-residency`,
+#   `prog-portable`), every thread gets the lock.
+
+[launch]
+grid  = [8, 1, 1]
+block = [32, 1, 1]
+cooperative = true
+
+[[buffer]]
+name  = "lock"
+type  = "u32"
+count = 1
+init  = "zero"
+
+[[buffer]]
+name  = "counter"
+type  = "u32"
+count = 1
+init  = "zero"
+
+[impl.simpipe]
+set = { num_sms = 4 }
+
+[impl.simpipe.sweep]
+memory_model = ["coherent", "relaxed"]
+
+[expect]
+kind = "identical"
+lock    = [0]
+counter = [8]

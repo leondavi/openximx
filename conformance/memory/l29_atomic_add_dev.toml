@@ -1,0 +1,33 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "memory.l29.atomic_add_dev"
+title  = "256 threads in 4 WGs add 1 with .dev atomics: the sum is exact"
+spec   = ["mm-A2", "mm-strong", "mm-weak", "mm-sw-launch"]
+since  = "0.1"
+tags   = ["ci"]
+
+# derivation:
+#   All 256 RMWs are morally strong (.dev includes every thread of the launch),
+#   so A2 forbids any write between an RMW's read and its write: no update is
+#   lost and x = 256.
+
+[launch]
+grid  = [4, 1, 1]
+block = [64, 1, 1]
+
+[[buffer]]
+name  = "x"
+type  = "u32"
+count = 1
+init  = "zero"
+
+[impl.simpipe]
+set = { num_sms = 4 }
+
+[impl.simpipe.sweep]
+memory_model = ["coherent", "relaxed"]
+
+[expect]
+kind = "identical"
+x    = [256]

@@ -1,0 +1,32 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// MP through a channel: the producer role writes data, then sends its index;
+// the consumer receives an index and reads the data it names.
+.ximx 0.1
+.program chan_mp
+    .role producer kernel=produce threads=32
+    .role consumer kernel=consume threads=32
+    .channel jobs depth=64
+.end
+.kernel produce
+    .params buffer, buffer
+    ld.arg r0, [0]
+    mov r1, %rlid
+    shl r2, r1, 2
+    add r2, r2, r0
+    add r3, r1, 1
+    st.global.u32 [r2], r3
+    chan.send jobs, r1
+.kernel consume
+    .params buffer, buffer
+    ld.arg r0, [0]
+    ld.arg r5, [1]
+    chan.recv r1, jobs
+    shl r2, r1, 2
+    add r2, r2, r0
+    ld.global.u32 r3, [r2]
+    sub r4, r3, r1
+    mov r6, %rlid
+    shl r6, r6, 2
+    add r6, r6, r5
+    st.global.u32 [r6], r4

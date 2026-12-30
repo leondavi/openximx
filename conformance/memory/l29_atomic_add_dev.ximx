@@ -1,0 +1,8 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Every thread of 4 WGs of 64 adds 1 to one word with a relaxed .dev atomic.
+.ximx 0.1
+.kernel l29_atomic_add_dev
+    .params buffer
+    ld.arg r0, [0]
+    atom.global.add.relaxed.dev.u32 r1, [r0], 1

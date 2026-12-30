@@ -1,0 +1,23 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Every integer literal form of the lexical rules, one per output word.
+.ximx 0.1
+.kernel int_forms
+    .params buffer
+    ld.arg r0, [0]
+    mov.u32 r1, 1_000
+    st.global.u32 [r0], r1
+    mov.u32 r1, 0xff
+    st.global.u32 [r0+4], r1
+    mov.u32 r1, 0XFF
+    st.global.u32 [r0+8], r1
+    mov.u32 r1, 0b101
+    st.global.u32 [r0+12], r1
+    mov.u32 r1, 0B1_1
+    st.global.u32 [r0+16], r1
+    mov.s32 r1, -5
+    st.global.u32 [r0+20], r1
+    mov.s32 r1, +5
+    st.global.u32 [r0+24], r1
+    mov.u32 r1, 0x7fff_ffff
+    st.global.u32 [r0+28], r1

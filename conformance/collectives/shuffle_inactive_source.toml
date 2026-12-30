@@ -1,0 +1,41 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "collectives.shuffle.inactive_source"
+title  = "A shuffle from a non-participating source returns the caller's own value"
+spec   = ["tangled-C3", "tangled-C0", "tangled-C1", "app-a-shfl-nonpart"]
+since  = "0.1"
+
+# derivation:
+#   Even lanes run "sgshuffle.xor r2, r1, 1"; its instance holds the even
+#   lanes only (odd lanes are on the other side of "@!p0 bra JOIN"), so each
+#   source lane l^1 does not participate and `tangled-C3` returns the caller's own
+#   a = r1 = l. Odd lanes keep r2 = l + 100.
+#   After JOIN all lanes execute "@p1 sgshuffle.down r5, r1, 16": participants
+#   are lanes 0-15; their source l+16 is guarded off, so they get their own
+#   r1 = l (`tangled-C3`). Lanes 16-31 are guard-false and keep r5 = 7 (`tangled-C0`).
+#   out[2l] = r2, out[2l+1] = r5.
+
+[launch]
+grid  = [1, 1, 1]
+block = [32, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 64
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[expect]
+kind = "identical"
+out  = [
+        0, 0, 101, 1, 2, 2, 103, 3, 4, 4, 105, 5,
+        6, 6, 107, 7, 8, 8, 109, 9, 10, 10, 111, 11,
+        12, 12, 113, 13, 14, 14, 115, 15, 16, 7, 117, 7,
+        18, 7, 119, 7, 20, 7, 121, 7, 22, 7, 123, 7,
+        24, 7, 125, 7, 26, 7, 127, 7, 28, 7, 129, 7,
+        30, 7, 131, 7,
+    ]

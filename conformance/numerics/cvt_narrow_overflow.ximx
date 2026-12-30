@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// f32 to f16 conversions that overflow, by rounding mode.
+.ximx 0.1
+.kernel cvt_narrow_overflow
+    .params buffer
+    ld.arg r0, [0]
+    mov.f32 r1, 1e6
+    cvt.rn.f16.f32 r10, r1
+    cvt.rz.f16.f32 r11, r1
+    mov.f32 r2, -1e6
+    cvt.rz.f16.f32 r12, r2
+    mov.f32 r3, 1.5
+    cvt.rn.f16.f32 r13, r3
+    st.global.u32 [r0+0], r10
+    st.global.u32 [r0+4], r11
+    st.global.u32 [r0+8], r12
+    st.global.u32 [r0+12], r13

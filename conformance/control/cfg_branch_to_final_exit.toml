@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "control.cfg.branch_to_final_exit"
+title  = "Worked CFG 8: a guarded branch to the final exit inside an if/else"
+spec   = ["cf-E1", "cf-R10.2", "cf-R10.3"]
+since  = "0.1"
+
+# derivation:
+#   Spec §10.5, worked CFG 8 (this kernel, unchanged).
+#   END (line 25) is an unguarded exit, so by E1 line 20 keeps only its
+#   fall-through edge and reconverges at line 21. With that edge gone, the then
+#   arm is lines 20-21 falling into JOIN, and the else arm ends with "bra JOIN":
+#   line 16 reconverges at line 23.
+
+[expect]
+kind   = "static"
+reconv = [
+    { branch_line = 16, at_line = 23 },
+    { branch_line = 20, at_line = 21 },
+]

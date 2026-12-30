@@ -1,0 +1,28 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "numerics.cvt.saturate"
+title  = "cvt float to integer saturates; NaN converts to 0"
+spec   = ["num-cvt-classes", "app-a-cvt-sat", "app-a-cvt-nan"]
+since  = "0.1"
+
+# derivation:
+#   `num-cvt-classes`, appendix A: round by the rounding mode, then saturate; NaN to 0.
+#   to s32: 3e9 -> INT_MAX 0x7fffffff; -3e9 -> INT_MIN 0x80000000;
+#   +inf -> 0x7fffffff; -inf -> 0x80000000; NaN -> 0.
+#   to u32: -1.0 -> 0; 5e9 -> 0xffffffff; +inf -> 0xffffffff; -inf -> 0; NaN -> 0.
+
+[launch]
+grid  = [1, 1, 1]
+block = [1, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 10
+init  = "zero"
+
+[expect]
+kind = "identical"
+out  = ["0x7fffffff", "0x80000000", "0x7fffffff", "0x80000000", 0,
+        0, "0xffffffff", "0xffffffff", 0, 0]

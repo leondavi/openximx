@@ -1,0 +1,56 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: David Leon
+
+[package]
+name = "openximx"
+version = "0.1.0"
+edition = "2021"
+# Equal to simpipe's MSRV, so the crate builds wherever simpipe builds.
+rust-version = "1.87"
+license = "GPL-3.0-or-later"
+authors = ["David Leon"]
+description = "OpenXIMX: an open GPU ISA with SIMT, ITS and MIMD execution modes; its .ximx front end, IR, canonical emitter, binary form and analyses"
+repository = "https://github.com/leondavi/openximx"
+readme = "README.md"
+keywords = ["gpu", "isa", "assembler", "simt", "simulation"]
+categories = ["compilers", "simulation"]
+
+# An empty workspace table makes the crate build standalone, also when its
+# checkout sits inside simpipe's tree as a submodule (DESIGN.md section 3.6).
+[workspace]
+
+[dependencies]
+# JSON renderings of diagnostics and of the instruction reference (DESIGN.md
+# section 3.3 lists both).
+serde = { version = "1.0.200", features = ["derive"] }
+serde_json = "1.0.120"
+# The conformance test and points files (conform::load; DESIGN.md section 3.3).
+# The version is simpipe's, so a simpipe build carries one toml. No
+# `preserve_order`: features unify, and that one would change the order in
+# which every other user of toml in a simpipe build iterates its tables.
+toml = { version = "1.2", default-features = false, features = ["std", "serde", "parse"] }
+
+[dev-dependencies]
+# Property tests of the analyses against brute-force oracles.
+proptest = { version = "1", default-features = false, features = ["std"] }
+
+[lints.rust]
+missing_docs = "deny"
+unsafe_code = "forbid"
+
+# Pedantic lints are on; the allows below are deliberate.
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+# Names such as `ir::InstrBuilder` repeat their module on purpose.
+module_name_repetitions = "allow"
+# Short names are used for the loop indices of bit-field arithmetic.
+many_single_char_names = "allow"
+similar_names = "allow"
+
+[[bench]]
+name = "analysis"
+harness = false
+
+[[bench]]
+name = "encode_decode"
+harness = false

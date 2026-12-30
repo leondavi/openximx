@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The one_arm kernel run where DualFlow splits the four lanes off to scalar
+// contexts: the scalar lanes form the instance.
+.ximx 0.1
+.kernel split_collective
+    .params buffer
+    ld.arg r0, [0]
+    mov r1, %lane
+    mov r3, 1000
+    cmp.lt.u32 p0, r1, 4
+    @!p0 bra JOIN
+    sgreduce.add.u32 r3, r1
+JOIN:
+    mov r4, %lid.x
+    shl r4, r4, 2
+    add r4, r4, r0
+    st.global.u32 [r4], r3

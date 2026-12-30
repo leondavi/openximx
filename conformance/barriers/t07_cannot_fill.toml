@@ -1,0 +1,32 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "barriers.t07.cannot_fill"
+title  = "A counted barrier that can never complete is a reported deadlock"
+spec   = ["sync-B-8", "sync-deadlock-report", "sync-B-6", "app-a-deadlock"]
+since  = "0.1"
+
+# derivation:
+#   With a count, the expected set is any 64 threads (`sync-B-6`); exits do not lower
+#   the count, so after SG 1 exits only 32 threads can arrive and the phase can
+#   never complete: B-8, a deadlock reported with the threads and the line
+#   (line 13).
+
+[launch]
+grid  = [1, 1, 1]
+block = [64, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 1
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[expect]
+kind     = "progress"
+progress = "no-progress"
+at_line  = 13
+code     = "E905"

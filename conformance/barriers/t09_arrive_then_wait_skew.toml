@@ -1,0 +1,31 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "barriers.t09.arrive_then_wait_skew"
+title  = "barrier.arrive then barrier.wait with skew is erroneous too"
+spec   = ["sync-B-5", "app-a-bar-rearrive"]
+since  = "0.1"
+
+# derivation:
+#   B-5: a thread arrives at most once per phase, and barrier.arrive id
+#   followed by barrier.wait id in one thread is erroneous whether or not the
+#   phase completed in between. It must be reported deterministically,
+#   independent of timing.
+
+[launch]
+grid  = [1, 1, 1]
+block = [64, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 64
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[expect]
+kind  = "refused"
+stage = "run"
+code  = "E904"

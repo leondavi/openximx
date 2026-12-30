@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "text.directive.reg_too_few"
+title  = ".reg smaller than the registers used is refused"
+spec   = ["prog-model-resources"]
+since  = "0.1"
+
+# derivation:
+#   `prog-model-resources`: a kernel that names a register beyond .reg is E501.
+
+[expect]
+kind  = "refused"
+stage = "assemble"
+code  = "E501"

@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "collectives.shuffle.segment_imm_refused"
+title  = "An immediate shuffle segment width that is not a power of two is refused"
+spec   = ["app-a-shfl-seg-imm", "tangled-C3"]
+since  = "0.1"
+
+# derivation:
+#   Appendix A: a shuffle segment immediate that is not a power of two is an
+#   assembly error, E206 (17.5).
+
+[expect]
+kind  = "refused"
+stage = "assemble"
+code  = "E206"

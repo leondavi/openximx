@@ -1,0 +1,33 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "collectives.loop.two_exits"
+title  = "A collective behind one of two loop exits, then one after the loop"
+spec   = ["tangled-C1", "tangled-C6", "cf-R10.7", "cf-R10.6"]
+since  = "0.1"
+
+# derivation:
+#   Lane l < 4 leaves to FOUND in iteration l; lanes 4-31 leave to DONE in
+#   iteration 3. FOUND has no path back to LOOP, so no loop encloses it: one
+#   instance for all lanes that ever reach it (`tangled-C1`).
+#   Each execution of the reduction counts its participants, and r4 = r4*100 + count.
+#   FOUND: lanes 0-3 (it waits for them all, since a lane in the loop can still
+#   reach it, `tangled-C6`): 4. DONE: outside every loop, all lanes: 32.
+#   Lanes 0-3: 4, 32 -> 432. Lanes 4-31: 32.
+
+[launch]
+grid  = [1, 1, 1]
+block = [32, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 32
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[expect]
+kind = "identical"
+out  = ["432*4", "32*28"]

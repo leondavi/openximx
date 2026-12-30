@@ -1,0 +1,44 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "barriers.t02.early_exit"
+title  = "Exited threads leave the expected set of a barrier"
+spec   = ["sync-B-6", "sync-B-7", "mm-sw-barrier", "sync-B-4a"]
+since  = "0.1"
+tags   = ["ci"]
+
+# derivation:
+#   B-6: a thread that exits leaves the expected set of every phase it has not
+#   arrived at, so the phase completes when the remaining threads (lid % 3 != 0,
+#   lid not in 32-63) have arrived, from one static instruction. Each remaining
+#   thread reads the slot of the next remaining thread (cyclically), which that
+#   thread wrote before arriving (B-7): out[lid] = next(lid). Exited threads
+#   leave out[lid] at its initial 0xdead (57005). No thread reads a slot that
+#   nobody wrote.
+
+[launch]
+grid  = [1, 1, 1]
+block = [128, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 128
+init  = "const:57005"
+
+[params]
+sgsize = 32
+
+[expect]
+kind = "identical"
+out  = [
+        57005, 2, 4, 57005, 5, 7, 57005, 8, 10, 57005, 11, 13,
+        57005, 14, 16, 57005, 17, 19, 57005, 20, 22, 57005, 23, 25,
+        57005, 26, 28, 57005, 29, 31, 57005, 64, "57005*32", 65, 67, 57005,
+        68, 70, 57005, 71, 73, 57005, 74, 76, 57005, 77, 79, 57005,
+        80, 82, 57005, 83, 85, 57005, 86, 88, 57005, 89, 91, 57005,
+        92, 94, 57005, 95, 97, 57005, 98, 100, 57005, 101, 103, 57005,
+        104, 106, 57005, 107, 109, 57005, 110, 112, 57005, 113, 115, 57005,
+        116, 118, 57005, 119, 121, 57005, 122, 124, 57005, 125, 127, 57005,
+        1,
+    ]

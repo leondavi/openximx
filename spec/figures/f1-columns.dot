@@ -1,0 +1,22 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: David Leon
+// Figure F1 (spec chapter 2): the three contract columns and the configurations that inherit them.
+digraph F1 {
+  graph [rankdir=BT, fontname="Helvetica", fontsize=11, nodesep=0.4, ranksep=0.6,
+         label="Figure F1. The three columns of the contract (top) and the configurations that inherit them (bottom).\nAn arrow reads \"inherits the column of\": the configuration must pass every non-progress conformance test of that column.", labelloc=b];
+  node [fontname="Helvetica", fontsize=10];
+  subgraph cluster_cols { label="Contract columns (chapter 2 §2.1)"; style=rounded; color=gray40;
+    SIMT [shape=box, style="rounded,filled", fillcolor="#dbe8f7", label="SIMT\none PC per SG + IPDOM stack"];
+    ITS  [shape=box, style="rounded,filled", fillcolor="#dff2df", label="ITS\none PC per lane, convergence barriers"];
+    MIMD [shape=box, style="rounded,filled", fillcolor="#f7e3d6", label="MIMD\none scalar context per thread"];
+  }
+  subgraph cluster_cfg { label="Configurations (chapter 2 §2.2)"; style=rounded; color=gray40;
+    SIMD   [shape=box, label="SIMD\n(static divergence, scalar unit)"];
+    DF0    [shape=box, label="DualFlow, splitting off"];
+    DF1    [shape=box, label="DualFlow, splitting on"];
+    DFall  [shape=box, label="DualFlow, every lane scalar"];
+    SISD   [shape=box, label="SISD\n(weakly parallel)"];
+    SERIAL [shape=box, label="MIMD thread_policy = serial\n(weakly parallel)"];
+  }
+  SIMD -> SIMT; DF0 -> SIMT; DF1 -> ITS; DFall -> MIMD; SISD -> MIMD; SERIAL -> MIMD;
+}

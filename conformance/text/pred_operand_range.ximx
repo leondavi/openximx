@@ -1,0 +1,10 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// A predicate operand that does not exist.
+.ximx 0.1
+.kernel pred_p9
+    .params buffer
+    ld.arg r0, [0]
+    mov r1, 1
+    cmp.eq.u32 p9, r1, 0
+    st.global.u32 [r0], r1

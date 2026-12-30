@@ -1,0 +1,28 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "numerics.int.div_edges"
+title  = "div.s32 INT_MIN / -1, division by zero and remainder by zero are defined"
+spec   = ["app-a-div-min", "app-a-div-zero", "app-a-rem-zero", "num-int-div"]
+since  = "0.1"
+
+# derivation:
+#   `num-int-wrap` and appendix A.
+#   div.s32 INT_MIN, -1 = INT_MIN = 0x80000000.
+#   div by 0 = all ones: div.u32 7, 0 = 0xffffffff; div.s32 -7, 0 = 0xffffffff;
+#   div.s32 INT_MIN, 0 = 0xffffffff.
+#   rem by 0 = the dividend: rem.u32 7, 0 = 7; rem.s32 -7, 0 = -7 = 0xfffffff9.
+
+[launch]
+grid  = [1, 1, 1]
+block = [1, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 6
+init  = "zero"
+
+[expect]
+kind = "identical"
+out  = ["0x80000000", "0xffffffff", "0xffffffff", 7, "0xfffffff9", "0xffffffff"]

@@ -1,0 +1,23 @@
+.ximx 0.1
+// spec 11 §11.7: a collective after a loop with a lane-dependent
+// trip count, laid out before the loop. Launch: one WG of 32 threads, %sgsize = 32.
+// Expected (identical in SIMT, ITS and MIMD): out[l] = 496 for every l.
+.kernel coll_layout_a
+.params buffer
+    ld.arg.u32 r0, [0]
+    mov.u32 r1, %lane
+    mov.u32 r2, 0
+    bra LOOP
+AFTER:
+    sgreduce.add.u32 r3, r1
+    mov.u32 r4, %gid.x
+    shl.u32 r4, r4, 2
+    add.u32 r4, r4, r0
+    st.global.u32 [r4], r3
+    exit
+LOOP:
+    sgreduce.add.u32 r5, r2
+    add.u32 r2, r2, 1
+    cmp.le.u32 p0, r2, r1
+    @p0 bra LOOP
+    bra AFTER

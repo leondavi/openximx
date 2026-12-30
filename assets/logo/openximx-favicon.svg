@@ -1,0 +1,15 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- SPDX-FileCopyrightText: David Leon -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" role="img" aria-labelledby="title">
+  <!-- The OpenXIMX mark for 16 and 32 pixels: a larger, heavier mark (ring radius 31,
+       width 13; X width 13; clearance 5; trimmed at radius 37.5) in the bright greens
+       on a dark tile, so it reads on light and dark tab bars. -->
+  <title id="title">OpenXIMX</title>
+  <defs>
+    <mask id="oxf-cut"><rect width="96" height="96" fill="#fff"/><path d="M0 0L96 96M96 0L0 96" stroke="#000" stroke-width="23"/></mask>
+    <clipPath id="oxf-disc"><circle cx="48" cy="48" r="37.5"/></clipPath>
+  </defs>
+  <rect width="96" height="96" rx="20" fill="#0D1117"/>
+  <circle cx="48" cy="48" r="31" fill="none" stroke="#8DC63F" stroke-width="13" mask="url(#oxf-cut)"/>
+  <path d="M14 14L82 82M82 14L14 82" stroke="#2EE865" stroke-width="13" clip-path="url(#oxf-disc)"/>
+</svg>

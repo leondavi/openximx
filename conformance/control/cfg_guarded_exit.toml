@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "control.cfg.guarded_exit"
+title  = "Worked CFG 4: a guarded exit on one arm does not move the reconvergence point"
+spec   = ["cf-E2", "cf-R10.2", "cf-R10.3"]
+since  = "0.1"
+
+# derivation:
+#   Spec §10.5, worked CFG 4 (this kernel, unchanged).
+#   By E2 the guarded exit at line 14 has only its fall-through edge, so the
+#   else arm is lines 14-16 ending in "bra JOIN", and the then arm (line 18)
+#   falls into JOIN. The immediate post-dominator of line 13 is line 20. A CFG
+#   that gave the guarded exit an edge to the virtual exit would make it "none".
+
+[expect]
+kind   = "static"
+reconv = [{ branch_line = 13, at_line = 20 }]

@@ -1,0 +1,53 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "barriers.flag_behind_join"
+title  = "Lanes that passed barrier.arrive run on past the join while their siblings wait"
+spec   = ["sync-B-4a", "sync-B-6", "prog-guarantees", "prog-portable", "tangled-no-hold", "mm-A6"]
+since  = "0.1"
+tags   = ["ci"]
+
+# derivation:
+#   Every thread of the WG arrives once at barrier 0. In SG 0 the arrivals are at two
+#   instructions of which neither can be reached from the other, so they are uniform and
+#   the SG has arrived once all 32 lanes have (`sync-B-4a`). In SG 1 all lanes arrive at
+#   one instruction. So the kernel is defined, and it ends if SG 1 sees the flag.
+#   SG 1 waits for lane 0 of another SG of its WG, which a kernel without .progress may
+#   do (`prog-portable`, rule 2), as the SGs of a resident WG run concurrently
+#   (`prog-guarantees`, row 2). Inside SG 0, lane 0 needs no lane of its own SG:
+#   barrier.arrive does not wait (`sync-B-6`). Lanes 4-31 block at barrier.wait. In the
+#   weakest class a path need not run until the paths before it have reached the join
+#   *or block* (`prog-guarantees`, row 1). Lanes 4-31 reach the join only after the
+#   phase completes, and they are blocked, so lanes 0-3 must run on, whichever path the
+#   machine takes first. An implementation that holds them at the join lets them go
+#   (`tangled-no-hold`). Lane 0 sets the flag, SG 1 sees it (`mm-A6`) and arrives, and
+#   the phase completes.
+#   Lanes 0-3 store 10. Lanes 4-31 read the flag after the phase that SG 1 joined after
+#   it had read 1, so they store 21. SG 1 stores 30.
+
+[launch]
+grid  = [1, 1, 1]
+block = [64, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 64
+init  = "zero"
+
+[[buffer]]
+name  = "flag"
+type  = "u32"
+count = 1
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[impl.simpipe]
+set = { max_cycles = 2000000 }
+
+[expect]
+kind = "identical"
+out  = ["10*4", "21*28", "30*32"]
+flag = [1]

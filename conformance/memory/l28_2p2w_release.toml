@@ -1,0 +1,59 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "memory.l28.2p2w_release"
+title  = "2+2W with release stores only: every final state allowed"
+spec   = ["mm-A1", "mm-strong", "mm-weak"]
+since  = "0.1"
+tags   = ["nightly"]
+
+# derivation:
+#   No thread reads, so no release synchronizes with anything: nothing orders
+#   the writes of different threads and every final state is allowed, (1, 1)
+#   included (as in C11 and PTX).
+
+[launch]
+grid  = [2, 1, 1]
+block = [512, 1, 1]
+
+[[buffer]]
+name  = "data"
+type  = "u32"
+count = 65536
+init  = "zero"
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 256
+init  = "zero"
+
+[[scalar]]
+name  = "step"
+value = 0
+
+[params]
+sgsize = 32
+
+[sweep]
+"scalar.step" = [0, 4, 8, 12, 16, 20, 24, 28, 32, 36]
+
+[impl.simpipe]
+set = { num_sms = 4 }
+
+[impl.simpipe.sweep]
+memory_model = ["coherent", "relaxed"]
+config       = ["default", "xbar40"]
+
+[nightly.sweep]
+"scalar.step" = [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40]
+
+[nightly.impl.simpipe.sweep]
+config = ["default", "xbar40", "xbar40p8", "rm"]
+
+[expect]
+kind      = "allowed"
+outcome   = ["data[0]", "data[32]"]
+instances = { count = 16, stride = { out = 16, data = 256 } }
+allowed   = [[1, 1], [1, 2], [2, 1], [2, 2]]
+interesting = [[1, 1]]

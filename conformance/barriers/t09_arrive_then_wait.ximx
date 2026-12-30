@@ -1,0 +1,14 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// T09a: every SG runs barrier.arrive 1 then barrier.wait 1.
+.ximx 0.1
+.kernel t09_arrive_then_wait
+    .params buffer
+    ld.arg r0, [0]
+    mov r1, %lid.x
+    barrier.arrive 1, 64
+    add r2, r1, 1
+    barrier.wait 1, 64
+    shl r4, r1, 2
+    add r4, r4, r0
+    st.global.u32 [r4], r2

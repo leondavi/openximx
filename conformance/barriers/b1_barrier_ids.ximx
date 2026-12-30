@@ -1,0 +1,17 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Barrier ids 0-15 exist: a converged phase on id 15 orders a local write.
+.ximx 0.1
+.kernel b1_barrier_ids
+    .params buffer
+    .local 256
+    ld.arg r0, [0]
+    mov r1, %lid.x
+    shl r2, r1, 2
+    st.local.u32 [r2], r1
+    barrier.wait 15
+    xor r3, r1, 63
+    shl r3, r3, 2
+    ld.local.u32 r4, [r3]
+    add r5, r2, r0
+    st.global.u32 [r5], r4

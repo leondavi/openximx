@@ -1,0 +1,36 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "ub.memory.data_race_bounded"
+title  = "A racing read returns a value some write stored, never thin air"
+spec   = ["app-a-race", "mm-race", "mm-bounded-ub", "mm-A1"]
+since  = "0.1"
+
+# derivation:
+#   WG w's thread 0 stores w+1 and reads the word back; the two stores race
+#   (`mm-race`). `mm-bounded-ub` bounds the result: each read returns a value written to the
+#   word (1 or 2) or the initial 0. The initial value is excluded here: each
+#   read follows its own thread's store in program order, and same-thread
+#   accesses are morally strong, so A1 forbids reading a value coherence-
+#   before that store. Allowed (r_wg0, r_wg1): any of {1, 2} x {1, 2}.
+
+[launch]
+grid  = [2, 1, 1]
+block = [32, 1, 1]
+
+[[buffer]]
+name  = "x"
+type  = "u32"
+count = 1
+init  = "zero"
+
+[[buffer]]
+name  = "obs"
+type  = "u32"
+count = 2
+init  = "zero"
+
+[expect]
+kind    = "allowed"
+outcome = ["obs[0]", "obs[1]"]
+allowed = [[1, 1], [1, 2], [2, 1], [2, 2]]

@@ -1,0 +1,19 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// An .f32 reduction whose result depends on the order of the additions
+// Lane 0 holds 1e8, every other lane 1.0.
+.ximx 0.1
+.kernel redf32
+    .params buffer
+    ld.arg r0, [0]
+    mov r1, %lane
+    mov r2, 1
+    cmp.eq.u32 p0, r1, 0
+    @p0 mov r2, 100000000
+    cvt.f32.u32 r3, r2
+    sgreduce.add.f32 r4, r3
+    cvt.rn.u32.f32 r5, r4
+    mov r4, %lid.x
+    shl r4, r4, 2
+    add r4, r4, r0
+    st.global.u32 [r4], r5

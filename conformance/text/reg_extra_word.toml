@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "text.directive.reg_extra_word"
+title  = ".reg with a trailing word is refused"
+spec   = ["text-directive-args"]
+since  = "0.1"
+
+# derivation:
+#   `text-directive-args`: .reg takes one count.
+#   Code E105 (spec 17.5, R17.7).
+
+[expect]
+kind  = "refused"
+stage = "assemble"
+code  = "E105"

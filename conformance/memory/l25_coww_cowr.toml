@@ -1,0 +1,58 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "memory.l25.coww_cowr"
+title  = "CoWW and CoWR within one thread: the thread reads its last write, which is final"
+spec   = ["mm-A1", "mm-litmus", "mm-morally-strong"]
+since  = "0.1"
+tags   = ["ci"]
+
+# derivation:
+#   Same-thread accesses are morally strong (`mm-strong`), so A1 orders them: the two
+#   writes are in coherence order 1 then 2 (CoWW), so the final value is 2, and
+#   each later read of the same thread returns 2 (CoWR). Only (2, 2, 2).
+
+[launch]
+grid  = [1, 1, 1]
+block = [512, 1, 1]
+
+[[buffer]]
+name  = "data"
+type  = "u32"
+count = 65536
+init  = "zero"
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 256
+init  = "zero"
+
+[[scalar]]
+name  = "step"
+value = 0
+
+[params]
+sgsize = 32
+
+[sweep]
+"scalar.step" = [0, 4, 8, 12, 16, 20, 24, 28, 32, 36]
+
+[impl.simpipe]
+set = { num_sms = 4 }
+
+[impl.simpipe.sweep]
+memory_model = ["coherent", "relaxed"]
+config       = ["default", "xbar40"]
+
+[nightly.sweep]
+"scalar.step" = [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40]
+
+[nightly.impl.simpipe.sweep]
+config = ["default", "xbar40", "xbar40p8", "rm"]
+
+[expect]
+kind      = "allowed"
+outcome   = ["out[1]", "out[2]", "data[0]"]
+instances = { count = 16, stride = { out = 16, data = 256 } }
+allowed   = [[2, 2, 2]]

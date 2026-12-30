@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "control.cfg.implicit_exit"
+title  = "A branch to the implicit final exit falls under E1"
+spec   = ["cf-implicit-exit", "text-implicit-exit", "cf-E1", "cf-R10.2", "cf-R10.3"]
+since  = "0.1"
+
+# derivation:
+#   The front end appends an unguarded exit after line 12 (`text-implicit-exit`);
+#   END names it (`cf-implicit-exit`), so line 11 is a guarded bra to an
+#   unguarded exit and keeps only its fall-through edge (E1): it reconverges at
+#   line 12.
+
+[expect]
+kind   = "static"
+reconv = [{ branch_line = 11, at_line = 12 }]

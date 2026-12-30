@@ -1,0 +1,27 @@
+// SPDX-FileCopyrightText: 2026 David Leon
+// SPDX-License-Identifier: GPL-3.0-or-later
+// T24: the T03 kernel where DualFlow splits one arm off, so split lanes
+// reach barrier 0 at a different PC from the SIMT group.
+.ximx 0.1
+.kernel t24_dualflow_split_arms
+    .params buffer
+    .local 256
+    ld.arg r0, [0]
+    mov r1, %lid.x
+    and r2, r1, 1
+    shl r3, r1, 2
+    xor r4, r1, 63
+    shl r4, r4, 2
+    cmp.eq.u32 p0, r2, 0
+    @p0 bra EVEN
+    st.local.u32 [r3], r1
+    barrier.wait 0
+    ld.local.u32 r5, [r4]
+    bra JOIN
+EVEN:
+    st.local.u32 [r3], r1
+    barrier.wait 0
+    ld.local.u32 r5, [r4]
+JOIN:
+    add r6, r0, r3
+    st.global.u32 [r6], r5

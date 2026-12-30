@@ -1,0 +1,95 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "enc.limits"
+title  = "The limits of spec section 8.8.9 at and past their edges"
+spec   = ["enc-limits", "enc-e817", "enc-branch", "enc-vector-count", "enc-guard", "enc-one-literal", "enc-opc-reserved", "enc-kernel-entry", "app-a-unencodable"]
+since  = "0.1"
+
+# derivation: words by hand from section 8.2.2 (see layouts.toml). The
+# literal pool holds 255 entries per kernel (field values 0x00-0xFE); a
+# 256th distinct literal is E817 at encode time (R8.38). A kernel names at
+# most 128 extension units (OPC 0x80-0xFF) and holds at most 2^24 words.
+
+[expect]
+kind = "encoding"
+
+[[case]]
+id     = "enc.limit.r254-p7"
+spec   = ["enc-limits", "enc-guard"]
+kernel = "@!p7 add.u32 r254, r254, r254"
+words  = ["0x0F800004", "0x00004900", "0x00FEFEFE", 0]
+
+[[case]]
+id     = "enc.limit.vector-64"
+spec   = ["enc-vector-count", "enc-limits"]
+kernel = "xop.u {r0..r63}, {r191..r254}"
+words  = ["0x00000080", "0x00003600", "0x0000BF00", "0x00003F3F"]
+
+[[case]]
+id       = "enc.limit.pool-255"
+spec     = ["enc-limits", "enc-one-literal"]
+note     = "255 distinct second literals fill the pool; the last refers to entry 0xFE"
+repeat   = { line = "add.u32 r1, 0, {i}", from = 1, to = 256 }
+pc       = 254
+pool_len = 255
+words    = ["0x00000004", "0x00012100", "0x00FEFF01", 0]
+
+[[case]]
+id     = "enc.limit.pool-256-refused"
+spec   = ["enc-e817", "enc-limits"]
+repeat = { line = "add.u32 r1, 0, {i}", from = 1, to = 257 }
+refuse = "E817"
+
+[[case]]
+id     = "enc.limit.branch-to-last"
+spec   = ["enc-branch"]
+kernel = """
+TOP:
+@p0 bra END
+nop
+@p1 bra TOP
+END:
+exit"""
+words  = ["0x00800040", 0, 0, 3]
+
+[[case]]
+id     = "enc.limit.branch-to-first"
+spec   = ["enc-branch"]
+kernel = """
+TOP:
+@p0 bra END
+nop
+@p1 bra TOP
+END:
+exit"""
+pc     = 2
+words  = ["0x02800040", 0, 0, "0xFFFFFFFE"]
+
+[[case]]
+id     = "enc.limit.xop-128-units"
+spec   = ["enc-limits", "enc-opc-reserved"]
+repeat = { line = "xop.u{i} {r0}, {r0}", from = 0, to = 128 }
+pc     = 127
+words  = ["0x000000FF", "0x00003600", 0, 0]
+
+[[case]]
+id          = "enc.limit.xop-count-129"
+spec        = ["enc-limits", "enc-kernel-entry"]
+kernel      = "xop.u {r0}, {r0}"
+bytes_patch = [{ section = "KERN", at = 44, size = 4, value = 129 }]
+code        = "E808"
+
+[[case]]
+id          = "enc.limit.code-count-past-2-24"
+spec        = ["enc-limits", "enc-kernel-entry"]
+kernel      = "exit"
+bytes_patch = [{ section = "KERN", at = 12, size = 4, value = "0x01000001" }]
+code        = "E808"
+
+[[case]]
+id          = "enc.limit.regs-256"
+spec        = ["enc-limits", "enc-kernel-entry"]
+kernel      = "exit"
+bytes_patch = [{ section = "KERN", at = 64, size = 4, value = 256 }]
+code        = "E808"

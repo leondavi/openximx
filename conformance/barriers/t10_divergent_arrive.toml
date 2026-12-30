@@ -1,0 +1,36 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "barriers.t10.divergent_arrive"
+title  = "barrier.arrive from both arms of an if/else is one arrival of the SG"
+spec   = ["sync-B-4a", "sync-B-6", "sync-B-7", "mm-sw-barrier", "sync-per-thread"]
+since  = "0.1"
+
+# derivation:
+#   SG 0's lanes arrive at barrier 1 from the two arms of one divergent branch
+#   and then exit. Neither arrive can be reached from the other: uniform
+#   (`sync-B-4c`), so by B-4a SG 0 has arrived once all its lanes have (32 threads), and with SG 1's wait the
+#   64-thread phase completes once (B-6). The arrive releases the local stores
+#   (B-7): out[32 + l] = l + 1, out[0..31] = 0. B-4a covers
+#   barrier.arrive and barrier.wait alike.
+
+[launch]
+grid  = [1, 1, 1]
+block = [64, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 64
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[expect]
+kind = "identical"
+out  = [
+        "0*32", 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
+        12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+        24, 25, 26, 27, 28, 29, 30, 31, 32,
+    ]

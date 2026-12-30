@@ -1,0 +1,39 @@
+# SPDX-FileCopyrightText: 2026 David Leon
+# SPDX-License-Identifier: GPL-3.0-or-later
+format = 1
+id     = "barriers.t11.two_ids_count"
+title  = "One SG split between two barrier ids: B-4b, undefined, never a host crash or hang"
+spec   = ["sync-B-4b", "app-a-bar-nonuniform", "sync-check-settings"]
+since  = "0.1"
+
+# derivation:
+#   The lanes of one SG are split between barrier.wait 1 and barrier.wait 0:
+#   a non-uniform arrival, B-4b (the spec names T11 as an example). Its outcome
+#   is undefined: a deadlock (E905) and a completion are both allowed.
+#   With the default "count" checking the launch must neither crash nor hang
+#   the host (a deadlock report or a completion are both fine).
+#   Detectors: under SIMT the SG's first path arrives without its other
+#   lanes (D-B1). D-B2 and D-B3 as specified do not cover two different
+#   ids, so a checker run names a detector for the simt column only.
+
+[launch]
+grid  = [1, 1, 1]
+block = [32, 1, 1]
+
+[[buffer]]
+name  = "out"
+type  = "u32"
+count = 1
+init  = "zero"
+
+[params]
+sgsize = 32
+
+[impl.simpipe]
+set = { sync_check = "count" }
+
+[expect]
+kind = "ub"
+
+[expect.simt]
+detect = "D-B1"
